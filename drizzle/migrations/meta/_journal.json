@@ -379,6 +379,13 @@
       "when": 1795888649526,
       "tag": "0054_menu_images_storage_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1795888789504,
+      "tag": "0055_restrict_menu_images_read",
+      "breakpoints": true
     }
   ]
 }

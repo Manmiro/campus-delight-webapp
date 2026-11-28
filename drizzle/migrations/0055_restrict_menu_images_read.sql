@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Menu images are public" ON storage.objects;
+CREATE POLICY "Signed-in users view menu images" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'menu-images' AND public.is_active_user());
