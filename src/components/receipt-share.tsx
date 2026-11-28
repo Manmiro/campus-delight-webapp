@@ -32,10 +32,23 @@ export function ReceiptShare({ order }: { order: PlacedOrder }) {
     if (!blob) { toast('Your receipt is still cooking… try again in a second.'); return; }
     downloadBlob(blob, name); toast.success('Receipt saved to your device 🧾');
   };
+  const shareWhatsApp = async () => {
+    if (!file) { toast('Your receipt is still cooking… try again in a second.'); return; }
+    if (!canShareFile || !navigator.share) {
+      downloadBlob(file, name);
+      toast('Image sharing isn’t available here. Attach the downloaded receipt in WhatsApp 🧾');
+      return;
+    }
+    try {
+      await navigator.share({ files: [file], title: 'Campus Delight receipt' });
+    } catch (e) {
+      if ((e as DOMException).name !== 'AbortError') toast.error('Sharing didn’t work here — try download instead.');
+    }
+  };
 
   const options = [
     { label: 'Download', Icon: Download, onClick: download, cls: 'bg-primary text-primary-foreground' },
-    { label: 'WhatsApp', Icon: MessageCircle, href: `https://wa.me/?text=${encodeURIComponent(text)}`, cls: 'bg-[#25D366] text-white' },
+    { label: 'WhatsApp', Icon: MessageCircle, onClick: shareWhatsApp, cls: 'bg-primary text-primary-foreground' },
     { label: 'Email', Icon: Mail, href: `mailto:?subject=${encodeURIComponent('My Campus Delight receipt')}&body=${encodeURIComponent(text)}`, cls: 'bg-golden text-golden-foreground' },
     { label: 'More', Icon: Share2, onClick: share, cls: 'bg-foreground text-background' },
   ];
