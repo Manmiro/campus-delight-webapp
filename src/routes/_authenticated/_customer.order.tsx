@@ -407,8 +407,12 @@ function OrderPage() {
               const qty = cart[item.id] ?? 0;
               return (
                 <div key={item.id} data-menu-item className={`group flex min-w-0 flex-col rounded-3xl border bg-card p-3 shadow-soft transition-all hover:-translate-y-1 hover:shadow-glow sm:p-4 ${qty > 0 ? "border-primary ring-2 ring-primary/30" : "border-border/60"} ${item.is_available ? "" : "opacity-50"}`}>
-                  <div className="relative grid aspect-[4/3] place-items-center rounded-2xl bg-canvas text-5xl transition-transform group-hover:scale-[1.03] sm:text-6xl">
-                    <span data-food-art className="transition-transform group-hover:rotate-6 group-hover:scale-110">{emojiFor(item.category, item.name)}</span>
+                  <div className="relative grid aspect-[4/3] place-items-center overflow-hidden rounded-2xl bg-canvas text-5xl transition-transform group-hover:scale-[1.03] sm:text-6xl">
+                    {item.photo_url ? (
+                      <img src={item.photo_url} alt={item.name} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full rounded-2xl object-cover" />
+                    ) : (
+                      <span data-food-art className="transition-transform group-hover:rotate-6 group-hover:scale-110">{emojiFor(item.category, item.name)}</span>
+                    )}
                     {item.is_credit_eligible && (
                       <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-golden px-2 py-0.5 text-[10px] font-semibold text-golden-foreground">
                         <Timer className="h-3 w-3" /> Pay later

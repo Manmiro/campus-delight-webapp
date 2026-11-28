@@ -44,7 +44,7 @@ export const getMenuForOutlet = createServerFn({ method: "GET" })
       .from("menu_items")
       .select("id, name, description, category, price_kobo, is_available, is_credit_eligible")
       .eq("outlet_id", data.outletId)
-      .order("category")
+      .order("price_kobo", { ascending: false })
       .order("name");
     if (error) throw new Error(error.message);
     return items ?? [];

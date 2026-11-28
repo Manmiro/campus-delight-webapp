@@ -39,7 +39,7 @@ export const adminListOutletCatalog = createServerFn({ method: "GET" })
     const db = await assertCentralAdmin(context);
     const [{ data: outlet, error: outletError }, { data: menu, error: menuError }, { data: prices, error: priceError }] = await Promise.all([
       db.from("outlets").select("id, name, code, meal_cap_kobo, price_edit_locked").eq("id", data.outletId).single(),
-      db.from("menu_items").select("id, outlet_id, name, category, price_kobo, is_available, is_credit_eligible").eq("outlet_id", data.outletId).order("category").order("name"),
+      db.from("menu_items").select("id, outlet_id, name, category, price_kobo, is_available, is_credit_eligible").eq("outlet_id", data.outletId).order("price_kobo", { ascending: false }).order("name"),
       db.from("outlet_plan_prices").select("id, outlet_id, plan, tier, price_kobo, is_active").eq("outlet_id", data.outletId).order("plan").order("tier"),
     ]);
     if (outletError) throw new Error(outletError.message);
