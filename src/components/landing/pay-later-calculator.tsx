@@ -24,6 +24,7 @@ export function PayLaterCalculator() {
       <div className="flex items-center gap-2 text-sm font-semibold text-secondary-foreground">
         <Wallet className="h-4 w-4" /> Try it — what would you repay?
       </div>
+      <p className="mt-2 text-xs text-muted-foreground">Example using initial rates. Your outlet’s current rate and exact repayment total are shown at checkout.</p>
 
       <div className="mt-4">
         <div className="flex justify-between text-sm">

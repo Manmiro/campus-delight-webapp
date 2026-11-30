@@ -264,7 +264,7 @@ export const outletDeliveryQuery = (outletId: string) => queryOptions({
   queryKey: ["delivery-fee", outletId],
   queryFn: async () => {
     if (!outletId) return null;
-      const { data, error } = await supabase.from("outlets").select("delivery_fee_kobo, meal_cap_kobo").eq("id", outletId).single();
+      const { data, error } = await supabase.from("outlets").select("delivery_fee_kobo, meal_cap_kobo, loan_rate_7d_pct, loan_rate_14d_pct, loan_rate_30d_pct").eq("id", outletId).single();
     if (error) throw new Error(error.message);
     return data;
   },

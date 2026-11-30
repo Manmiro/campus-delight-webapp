@@ -386,6 +386,13 @@
       "when": 1795888789504,
       "tag": "0055_restrict_menu_images_read",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796028290810,
+      "tag": "0056_outlet_pay_later_rates",
+      "breakpoints": true
     }
   ]
 }

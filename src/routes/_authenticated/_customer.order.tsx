@@ -9,7 +9,8 @@ import { profileQuery, myMenuQuery, subscriptionsQuery, todayEntitlementsQuery, 
 import { useServerFn } from "@tanstack/react-start";
 import { placeFoodOrder } from "@/lib/transactions.functions";
 import { naira, planLabel, tierLabel } from "@/lib/format";
-import { DEFAULT_CREDIT_LIMIT_KOBO, loanChargeKobo, orderPaymentOptions, tokensForKobo, type LoanTermDays } from "@/lib/prd-rules";
+import { DEFAULT_CREDIT_LIMIT_KOBO, orderPaymentOptions, tokensForKobo, type LoanTermDays } from "@/lib/prd-rules";
+import { outletLoanRate, outletLoanChargeKobo } from "@/lib/loan-rate-rules";
 import { EmptyState } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -106,14 +107,15 @@ function OrderPage() {
     return sum + (item ? item.price_kobo * qty : 0);
   }, 0);
 
-  const term = TERMS.find((days) => days === Number(termDays)) ?? TERMS[0]!;
+  const term = TERMS.find((days) => days === Number(termDays)) ?? 7;
+  const loanRatePct = delivery ? outletLoanRate(delivery, term) : 0;
   const feeKobo = delivery?.delivery_fee_kobo ?? 0;
   const payableKobo = deliveryTotal(totalKobo, feeKobo, fulfillment ?? 'pickup');
   const deliveryFee = fulfillment === 'delivery' ? feeKobo : 0;
   const mealCapKobo = delivery?.meal_cap_kobo ?? 0;
   const mealCharge = mealPlanCharge(totalKobo, mealCapKobo, deliveryFee);
   const checkoutTotal = method === 'subscription_entitlement' ? mealCharge.walletKobo : payableKobo;
-  const creditCharge = loanChargeKobo(payableKobo, term);
+  const creditCharge = outletLoanChargeKobo(payableKobo, loanRatePct);
   const creditTotal = payableKobo + creditCharge;
   const availableCredit = (credit?.credit_limit_kobo ?? DEFAULT_CREDIT_LIMIT_KOBO) - (credit?.outstanding_kobo ?? 0);
 
@@ -143,9 +145,9 @@ function OrderPage() {
         method,
         ...choice,
         ...(method === "subscription_entitlement" && activeSub ? { subscriptionId: activeSub.id, expectedMealCapKobo: mealCapKobo } : {}),
-        ...(method === "food_credit" ? { termDays: Number(termDays) } : {}),
+        ...(method === "food_credit" ? { termDays: term, expectedLoanRatePct: loanRatePct } : {}),
       } });
-      return { ...snapshot, reference: res.reference, foodKobo: res.foodKobo, totalKobo: res.totalKobo,
+      return { ...snapshot, ...(method === "food_credit" && res.loanTotalDueKobo !== null ? { creditTotalKobo: res.loanTotalDueKobo } : {}), reference: res.reference, foodKobo: res.foodKobo, totalKobo: res.totalKobo,
         deliveryFeeKobo: res.deliveryFeeKobo, mealPlanCoveredKobo: res.mealPlanCoveredKobo, mealCopayKobo: res.mealCopayKobo };
     },
     onSuccess: (placed) => {
@@ -192,7 +194,7 @@ function OrderPage() {
     { value: 'cash_wallet', label: `Cash wallet · ${naira(wallet?.balance_kobo)}`, disabled: !checkoutEnabled.cash_wallet },
     { value: 'tokens', label: `Tokens · needs ${tokensForKobo(payableKobo)}`, disabled: !checkoutEnabled.tokens },
     { value: 'subscription_entitlement', label: `Meal plan · ${mealsLeft} left · wallet ${naira(mealCharge.walletKobo)}`, disabled: !checkoutEnabled.subscription_entitlement },
-    { value: 'food_credit', label: `Eat Now & Pay Later · ${termDays} days`, disabled: !checkoutEnabled.food_credit },
+    { value: 'food_credit', label: `Eat Now & Pay Later · ${termDays} days · ${loanRatePct}%`, disabled: !checkoutEnabled.food_credit || !delivery },
   ];
 
   const methodOptions = [
@@ -511,15 +513,15 @@ function OrderPage() {
             <p className="text-xs font-semibold">Repayment term</p>
             <div className="mt-2 grid grid-cols-3 gap-2">
               {TERMS.map((days) => (
-                <button key={days} type="button" onClick={() => setTermDays(String(days))}
-                  className={`rounded-xl px-2 py-2 text-center text-xs font-semibold transition-all ${termDays === String(days) ? "bg-primary text-primary-foreground shadow-glow" : "bg-card"}`}>
-                  {days} days<span className="block font-normal opacity-80">+{naira(loanChargeKobo(payableKobo, days))}</span>
-                </button>
+                <Button key={days} type="button" variant={termDays === String(days) ? "default" : "outline"} onClick={() => setTermDays(String(days))}
+                  className="h-auto min-w-0 flex-col gap-1 px-1 py-2 text-center text-xs">
+                  {days} days · {delivery ? outletLoanRate(delivery, days) : 0}%<span className="block font-normal opacity-80">+{naira(outletLoanChargeKobo(payableKobo, delivery ? outletLoanRate(delivery, days) : 0))}</span>
+                </Button>
               ))}
             </div>
             <dl className="mt-3 space-y-1 text-xs">
               <div className="flex justify-between"><dt>Food now</dt><dd>{naira(totalKobo)}</dd></div>
-              <div className="flex justify-between"><dt>Charge</dt><dd>{naira(creditCharge)}</dd></div>
+              <div className="flex justify-between"><dt>Interest ({loanRatePct}%)</dt><dd>{naira(creditCharge)}</dd></div>
               <div className="flex justify-between font-semibold"><dt>Total repayable</dt><dd>{naira(creditTotal)}</dd></div>
               <p className="pt-1 text-[11px] text-muted-foreground">
                 Due in {term} days. Part-payments welcome; settle fully on time and your limit doubles.
