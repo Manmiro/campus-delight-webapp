@@ -2,7 +2,8 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import {
   BarChart3, Building2, ClipboardList, Home, Landmark, LayoutDashboard, MessageSquare, ScrollText, Settings, Users, Vote,
 } from "lucide-react";
-import { getMyRole } from "@/lib/roles.functions";
+import { getMyRoleWithRecovery as getMyRole } from "@/lib/role-access";
+import { DashboardLoadError } from "@/components/dashboard-load-error";
 import { canEnterAdminArea } from "@/lib/role-nav";
 import { AppShell, type NavItem } from "@/components/app-shell";
 
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
     }
   },
   component: AdminLayout,
+  errorComponent: DashboardLoadError,
 });
 
 const nav: NavItem[] = [

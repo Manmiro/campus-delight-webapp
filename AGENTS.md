@@ -33,3 +33,5 @@
 - Dish photos live in the private `menu-images` bucket under `<outlet_id>/` (public buckets are blocked by workspace policy); `menu_items.image_url` stores the path and menu queries resolve signed URLs. Menus sort by price, highest first.
 
 - Per-outlet loan rates are edited through the audited HQ outlet RPC; quoted checkout locks the outlet, rejects stale rates and returns committed loan totals so quotes and receipts match enforcement while existing loans stay unchanged.
+
+- Dashboard role reads use bounded transport-only recovery and a shared route error screen; never retry mutations or substitute cached privileges when access checks fail.

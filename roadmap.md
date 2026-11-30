@@ -3,6 +3,7 @@
 Scope decision: build everything (phases 1–4) in this session; seed demo data; Paystack keys provided.
 
 ## Tasks
+- [x] Recover interrupted dashboard role checks with bounded transport retries and a shared recovery screen. Signed-in Headquarters credit records load after one interrupted request and after Try again following a persistent failure; phone/desktop verified and 8 focused tests pass.
 - [x] Add HQ-controlled per-outlet Pay Later rates, customer quotes, atomic enforcement and committed receipt totals. Signed-in HQ save/read-back and phone layout verified; original rate restored. 101 focused tests pass, including isolation, permissions, stale quotes and unchanged historical loans.
 - [x] Fix homepage domain trust and outlet snapshot hydration; preserve the directory during refresh failures and show retry for initial failures. Phone/desktop browser checks show 15 outlets, no hydration errors or overflow; malformed-response recovery and 28 focused tests pass. Updated code needs publishing for the custom domains.
 - [x] Refine the hero dining pass into a glowing ticket beside the customer name/outlet, share quick-copy feedback with chip-accented wallet IDs; signed-in copying verified on dashboard and wallet, with 320/393px and desktop displays checked.
