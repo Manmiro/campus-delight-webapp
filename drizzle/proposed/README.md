@@ -6,7 +6,3 @@ drizzle/migrations so the migrator does not run them until the business approves
 
 - `meal_plan_caps.sql`: HQ outlet meal caps and atomic subscription co-pay checkout.
   See `meal_plan_caps.md` for deployment order and verification.
-
-- `outlet_loan_rate_compatibility.sql`: restores the historical 7-day outlet
-  rate column required by a deployed RPC/view, with the current 15% product
-  default. Apply after confirming the live database object that references it.
