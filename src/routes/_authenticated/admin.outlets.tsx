@@ -5,7 +5,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { adminCreateOutlet, adminDeleteOutlet, adminListOutlets, adminManagerLifecycle, adminReplaceOutletManager, adminUpdateOutlet } from "@/lib/admin.functions";
+import { adminCreateOutlet, adminDeleteOutlet, adminManagerLifecycle, adminReplaceOutletManager, adminUpdateOutlet } from "@/lib/admin.functions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +18,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { MealCapField } from "@/components/meal-cap-field";
 import { formatMealCap, parseMealCap } from "@/lib/meal-cap-rules";
 import { showFoodieError } from "@/lib/foodie-errors";
-import { parseLoanRate } from "@/lib/loan-rate-rules";
+import { adminOutletsQuery as outletsQuery } from "@/lib/admin-outlets-query";
 
 type ManagerAssignment = {
   id: string;
@@ -37,19 +37,11 @@ type OutletForm = {
   contactPhone: string;
   contactEmail: string;
   mealCap: string;
-  loanRate7d: string;
-  loanRate14d: string;
-  loanRate30d: string;
 };
 
 export const Route = createFileRoute("/_authenticated/admin/outlets")({
   component: AdminOutlets,
   head: () => ({ meta: [{"title": "Outlet Management — Campus Delight HQ"}, {"name": "description", "content": "View and manage outlet management in your Campus Delight account."}, {"property": "og:title", "content": "Outlet Management — Campus Delight HQ"}, {"property": "og:description", "content": "View and manage outlet management in your Campus Delight account."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
-});
-
-const outletsQuery = queryOptions({
-  queryKey: ["admin", "outlets-list"],
-  queryFn: () => adminListOutlets(),
 });
 
 const managersQuery = queryOptions({
@@ -82,7 +74,7 @@ function AdminOutlets() {
   const { data: managers } = useQuery(managersQuery);
   const [form, setForm] = useState({ name: "", code: "", location: "" });
   const [editOutlet, setEditOutlet] = useState<(typeof outlets)[number] | null>(null);
-  const [editForm, setEditForm] = useState<OutletForm>({ name: "", code: "", location: "", address: "", contactPhone: "", contactEmail: "", mealCap: "", loanRate7d: "", loanRate14d: "", loanRate30d: "" });
+  const [editForm, setEditForm] = useState<OutletForm>({ name: "", code: "", location: "", address: "", contactPhone: "", contactEmail: "", mealCap: "" });
   const [deleteTarget, setDeleteTarget] = useState<(typeof outlets)[number] | null>(null);
   const [mgrForm, setMgrForm] = useState({ outletId: "", email: "", fullName: "", password: "", reason: "" });
   const [managerMode, setManagerMode] = useState<"assign" | "replace">("assign");
@@ -109,14 +101,10 @@ function AdminOutlets() {
   });
 
   const saveEdit = useMutation({
-    mutationFn: ({ mealCap, loanRate7d, loanRate14d, loanRate30d, ...input }: OutletForm & { outletId: string }) => {
+    mutationFn: ({ mealCap, ...input }: OutletForm & { outletId: string }) => {
       const mealCapKobo = parseMealCap(mealCap);
       if (mealCapKobo === null) throw new Error("Enter a valid positive meal cap in naira");
-      const loanRate7dPct = parseLoanRate(loanRate7d);
-      const loanRate14dPct = parseLoanRate(loanRate14d);
-      const loanRate30dPct = parseLoanRate(loanRate30d);
-      if (loanRate7dPct === null || loanRate14dPct === null || loanRate30dPct === null) throw new Error("Enter whole Pay Later rates from 0 to 100");
-      return updateOutlet({ data: { ...input, mealCapKobo, loanRate7dPct, loanRate14dPct, loanRate30dPct } });
+      return updateOutlet({ data: { ...input, mealCapKobo } });
     },
     onSuccess: () => {
       toast.success("Outlet details updated");
@@ -185,9 +173,6 @@ function AdminOutlets() {
       contactPhone: outlet.contact_phone ?? "",
       contactEmail: outlet.contact_email ?? "",
       mealCap: formatMealCap(outlet.meal_cap_kobo),
-      loanRate7d: String(outlet.loan_rate_7d_pct),
-      loanRate14d: String(outlet.loan_rate_14d_pct),
-      loanRate30d: String(outlet.loan_rate_30d_pct),
     });
   };
 
@@ -386,20 +371,8 @@ function AdminOutlets() {
             <div className="sm:col-span-2">
               <MealCapField id="edit-outlet-meal-cap" value={editForm.mealCap} onChange={(mealCap) => setEditForm((f) => ({ ...f, mealCap }))} disabled={saveEdit.isPending} />
             </div>
-            <fieldset className="min-w-0 space-y-3 border-t pt-3 sm:col-span-2">
-              <legend className="text-sm font-semibold">Pay Later interest rates (%)</legend>
-              <div className="grid grid-cols-3 gap-3">
-                {([['loanRate7d', 7], ['loanRate14d', 14], ['loanRate30d', 30]] as const).map(([key, days]) => (
-                  <div key={key} className="min-w-0">
-                    <Label htmlFor={`edit-${key}`}>{days} days (%)</Label>
-                    <Input id={`edit-${key}`} className="mt-1" type="number" inputMode="numeric" min={0} max={100} step={1} value={editForm[key]} disabled={saveEdit.isPending} onChange={(e) => setEditForm((f) => ({ ...f, [key]: e.target.value }))} />
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground">Whole percentages from 0–100%. New loans only; existing loans keep their accepted charges.</p>
-            </fieldset>
           </div>
-          <Button className="w-full" disabled={!editForm.name.trim() || !editForm.code.trim() || parseMealCap(editForm.mealCap) === null || [editForm.loanRate7d, editForm.loanRate14d, editForm.loanRate30d].some((rate) => parseLoanRate(rate) === null) || saveEdit.isPending} onClick={() => editOutlet && saveEdit.mutate({ outletId: editOutlet.id, ...editForm })}>
+          <Button className="w-full" disabled={!editForm.name.trim() || !editForm.code.trim() || parseMealCap(editForm.mealCap) === null || saveEdit.isPending} onClick={() => editOutlet && saveEdit.mutate({ outletId: editOutlet.id, ...editForm })}>
             {saveEdit.isPending ? "Saving…" : "Save changes"}
           </Button>
         </DialogContent>
