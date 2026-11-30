@@ -17,6 +17,9 @@ const fixtures = vi.hoisted(() => ({
     contact_email: "outlet@example.com",
     status: "active",
     meal_cap_kobo: 200000,
+    loan_rate_7d_pct: 15,
+    loan_rate_14d_pct: 25,
+    loan_rate_30d_pct: 50,
     price_edit_locked: false,
   },
 }));
@@ -49,6 +52,7 @@ vi.mock("@/lib/transactions.functions", () => ({ updateFoodOrder: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { success: fixtures.success, error: fixtures.error } }));
 import { Route as OperationsRoute } from "@/routes/_authenticated/admin.operations";
 import { Route as OutletsRoute } from "@/routes/_authenticated/admin.outlets";
+import { OutletLoanRates } from "@/components/outlet-loan-rates";
 
 function show(Page: ComponentType) {
   const client = new QueryClient({
@@ -113,5 +117,34 @@ describe("HQ meal cap controls", () => {
         }),
       }),
     );
+    expect(fixtures.update.mock.calls[0]?.[0].data).not.toHaveProperty("loanRate7dPct");
+    expect(fixtures.update.mock.calls[0]?.[0].data).not.toHaveProperty("loanRate14dPct");
+    expect(fixtures.update.mock.calls[0]?.[0].data).not.toHaveProperty("loanRate30dPct");
+  });
+  it("saves independently edited rates from the dedicated panel without changing outlet details", async () => {
+    const invalidate = show(OutletLoanRates);
+    expect(screen.getByRole("button", { name: "Save rates" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("7 days (%)"), { target: { value: "101" } });
+    expect(screen.getByRole("button", { name: "Save rates" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("7 days (%)"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("14 days (%)"), { target: { value: "18" } });
+    fireEvent.change(screen.getByLabelText("30 days (%)"), { target: { value: "37" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save rates" }));
+    await waitFor(() => expect(fixtures.update).toHaveBeenCalledWith({
+      data: { outletId: fixtures.outlet.id, loanRate7dPct: 0, loanRate14dPct: 18, loanRate30dPct: 37 },
+    }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ["delivery-fee"] }));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["admin", "outlets-list"] });
+  });
+  it("resets unsaved rates and retains edits after a failed save", async () => {
+    fixtures.update.mockRejectedValue(new Error("Failed to fetch"));
+    show(OutletLoanRates);
+    fireEvent.change(screen.getByLabelText("7 days (%)"), { target: { value: "9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save rates" }));
+    await waitFor(() => expect(fixtures.error).toHaveBeenCalled());
+    expect(screen.getByLabelText("7 days (%)")).toHaveValue(9);
+    fireEvent.click(screen.getByRole("button", { name: "Reset rates for Campus Kitchen" }));
+    expect(screen.getByLabelText("7 days (%)")).toHaveValue(15);
+    expect(screen.getByRole("button", { name: "Save rates" })).toBeDisabled();
   });
 });

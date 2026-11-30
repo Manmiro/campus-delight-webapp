@@ -29,3 +29,9 @@
 - Trust same-site server-function requests only between the exact custom-domain pair, retaining same-origin preview access and rejecting other subdomains; let Start serialize RPC errors instead of returning HTML.
 - Serve existing imagery as compressed CDN asset pointers and self-host variable brand fonts; preserve original media and automatic route splitting, and keep unused chart/carousel wrappers outside the imported graph.
 - Keep the hero dining pass in a focused presentation component using existing private-photo resolution and gender-based defaults; share ID copying and optional haptics with wallet cards through FoodieIdBadge so only the committed customer code is copied without changing identity or account rules.
+- Restore sessions with `supabase.auth.getSession()` (landing, /auth, and the `_authenticated` gate) so the Android app keeps students signed in across launches and slow networks; the installed app skips the landing page for signed-in users.
+- Dish photos live in the private `menu-images` bucket under `<outlet_id>/` (public buckets are blocked by workspace policy); `menu_items.image_url` stores the path and menu queries resolve signed URLs. Menus sort by price, highest first.
+
+- Per-outlet loan rates have a dedicated HQ credit-page panel using the shared outlet query and rate-only patches through the audited HQ outlet RPC; outlet-detail edits omit rates to avoid overwriting independent changes. Quoted checkout locks the outlet, rejects stale rates and returns committed loan totals so quotes and receipts match enforcement while existing loans stay unchanged.
+
+- Dashboard role reads use bounded transport-only recovery and a shared route error screen; never retry mutations or substitute cached privileges when access checks fail.

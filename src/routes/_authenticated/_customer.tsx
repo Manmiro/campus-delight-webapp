@@ -16,7 +16,8 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
-import { getMyRole } from "@/lib/roles.functions";
+import { getMyRoleWithRecovery as getMyRole } from "@/lib/role-access";
+import { DashboardLoadError } from "@/components/dashboard-load-error";
 import {
   canEnterCustomerArea,
   customerAreaRedirect,
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/_customer")({
     }
   },
   component: CustomerLayout,
+  errorComponent: DashboardLoadError,
 });
 
 const nav: NavItem[] = [

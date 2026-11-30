@@ -28,7 +28,7 @@ export const LATE_REPAYMENT_REDUCTION = 0.3;
 /** A customer must hold an account this old before Eat Now & Pay Later opens up. */
 export const MIN_ACCOUNT_AGE_HOURS_FOR_CREDIT = 24;
 
-/** Pay Later charge by repayment term (days → percent of principal). */
+/** Initial Pay Later rates for public examples; checkout uses the outlet's configured rates. */
 export const LOAN_TERM_CHARGE_PERCENT = { 7: 15, 14: 25, 30: 50 } as const;
 export type LoanTermDays = keyof typeof LOAN_TERM_CHARGE_PERCENT;
 

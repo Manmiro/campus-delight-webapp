@@ -1037,6 +1037,9 @@ export type Database = {
           created_at: string
           delivery_fee_kobo: number
           id: string
+          loan_rate_14d_pct: number
+          loan_rate_30d_pct: number
+          loan_rate_7d_pct: number
           location: string | null
           manager_push_policy: string
           meal_cap_kobo: number
@@ -1053,6 +1056,9 @@ export type Database = {
           created_at?: string
           delivery_fee_kobo?: number
           id?: string
+          loan_rate_14d_pct?: number
+          loan_rate_30d_pct?: number
+          loan_rate_7d_pct?: number
           location?: string | null
           manager_push_policy?: string
           meal_cap_kobo?: number
@@ -1069,6 +1075,9 @@ export type Database = {
           created_at?: string
           delivery_fee_kobo?: number
           id?: string
+          loan_rate_14d_pct?: number
+          loan_rate_30d_pct?: number
+          loan_rate_7d_pct?: number
           location?: string | null
           manager_push_policy?: string
           meal_cap_kobo?: number
@@ -1846,6 +1855,20 @@ export type Database = {
         Args: {
           p_delivery_address?: string
           p_expected_fee_kobo?: number
+          p_expected_meal_cap_kobo?: number
+          p_fulfillment_method: string
+          p_items: Json
+          p_loan_term_days?: number
+          p_payment_method: string
+          p_subscription_id?: string
+        }
+        Returns: Json
+      }
+      place_order_with_rate_quote: {
+        Args: {
+          p_delivery_address?: string
+          p_expected_fee_kobo?: number
+          p_expected_loan_rate_pct?: number
           p_expected_meal_cap_kobo?: number
           p_fulfillment_method: string
           p_items: Json

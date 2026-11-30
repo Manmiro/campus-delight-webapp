@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Confetti } from '@/components/fun/confetti';
 import { naira } from '@/lib/format';
+import { ReceiptShare } from '@/components/receipt-share';
 
 export type PlacedOrder = {
   reference: string | null;
@@ -102,6 +103,8 @@ export function OrderThankYouDialog({ order, onClose }: { order: PlacedOrder | n
             </dl>
 
             <p className="flex items-start gap-2 rounded-lg bg-golden/15 p-3 text-sm"><Sparkles className="h-5 w-5 shrink-0 text-golden" />Every bite fuels a brighter you. Thank you for eating with Campus Delight — we're honoured to feed the future.</p>
+
+            <ReceiptShare order={order} />
 
             <div className="grid gap-2 sm:grid-cols-2">
               <Button asChild variant="outline" size="lg"><Link to="/history" onClick={onClose}>View my orders</Link></Button>

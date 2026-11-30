@@ -1,0 +1,4 @@
+CREATE POLICY "Menu images are public" ON storage.objects FOR SELECT USING (bucket_id = 'menu-images');
+CREATE POLICY "Managers upload own outlet menu images" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'menu-images' AND (public.is_central_admin() OR public.is_outlet_manager(((storage.foldername(name))[1])::uuid)));
+CREATE POLICY "Managers update own outlet menu images" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'menu-images' AND (public.is_central_admin() OR public.is_outlet_manager(((storage.foldername(name))[1])::uuid)));
+CREATE POLICY "Managers delete own outlet menu images" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'menu-images' AND (public.is_central_admin() OR public.is_outlet_manager(((storage.foldername(name))[1])::uuid)));

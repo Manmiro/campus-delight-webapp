@@ -5,7 +5,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { adminCreateOutlet, adminDeleteOutlet, adminListOutlets, adminManagerLifecycle, adminReplaceOutletManager, adminUpdateOutlet } from "@/lib/admin.functions";
+import { adminCreateOutlet, adminDeleteOutlet, adminManagerLifecycle, adminReplaceOutletManager, adminUpdateOutlet } from "@/lib/admin.functions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { MealCapField } from "@/components/meal-cap-field";
 import { formatMealCap, parseMealCap } from "@/lib/meal-cap-rules";
 import { showFoodieError } from "@/lib/foodie-errors";
+import { adminOutletsQuery as outletsQuery } from "@/lib/admin-outlets-query";
 
 type ManagerAssignment = {
   id: string;
@@ -41,11 +42,6 @@ type OutletForm = {
 export const Route = createFileRoute("/_authenticated/admin/outlets")({
   component: AdminOutlets,
   head: () => ({ meta: [{"title": "Outlet Management — Campus Delight HQ"}, {"name": "description", "content": "View and manage outlet management in your Campus Delight account."}, {"property": "og:title", "content": "Outlet Management — Campus Delight HQ"}, {"property": "og:description", "content": "View and manage outlet management in your Campus Delight account."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
-});
-
-const outletsQuery = queryOptions({
-  queryKey: ["admin", "outlets-list"],
-  queryFn: () => adminListOutlets(),
 });
 
 const managersQuery = queryOptions({
@@ -262,6 +258,7 @@ function AdminOutlets() {
                   <TableHead>Code</TableHead>
                   <TableHead>Location</TableHead>
                   <TableHead className="text-right">Meal Cap (₦)</TableHead>
+                  <TableHead>Pay Later rates</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -273,6 +270,7 @@ function AdminOutlets() {
                     <TableCell className="font-mono text-xs">{o.code}</TableCell>
                     <TableCell className="text-xs">{o.location}</TableCell>
                     <TableCell className="whitespace-nowrap text-right">₦{formatMealCap(o.meal_cap_kobo)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">7d: {o.loan_rate_7d_pct}% · 14d: {o.loan_rate_14d_pct}% · 30d: {o.loan_rate_30d_pct}%</TableCell>
                     <TableCell>
                       <Badge variant="outline" className="text-[10px] capitalize">{o.status}</Badge>
                     </TableCell>
@@ -343,7 +341,7 @@ function AdminOutlets() {
       </Card>
 
       <Dialog open={Boolean(editOutlet)} onOpenChange={(open) => { if (!open && !saveEdit.isPending) setEditOutlet(null); }}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
           <DialogHeader><DialogTitle>Edit Outlet Details</DialogTitle></DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

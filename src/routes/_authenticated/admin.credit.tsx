@@ -16,8 +16,14 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { OutletLoanRates } from "@/components/outlet-loan-rates";
+import { adminOutletsQuery } from "@/lib/admin-outlets-query";
+import { DashboardLoadError } from "@/components/dashboard-load-error";
 
 export const Route = createFileRoute("/_authenticated/admin/credit")({
+  loader: async ({ context }) => { await context.queryClient.ensureQueryData(adminOutletsQuery); },
+  errorComponent: DashboardLoadError,
+  notFoundComponent: () => <p>Credit page not found.</p>,
   component: AdminCredit,
   head: () => ({ meta: [{"title": "Eat Now & Pay Later — Campus Delight HQ"}, {"name": "description", "content": "View and manage eat now & pay later in your Campus Delight account."}, {"property": "og:title", "content": "Eat Now & Pay Later — Campus Delight HQ"}, {"property": "og:description", "content": "View and manage eat now & pay later in your Campus Delight account."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
 });
@@ -86,6 +92,8 @@ function AdminCredit() {
         <StatCard label="Overdue loans" value={overdueCount} />
         <StatCard label="Credit accounts" value={(credits ?? []).length} />
       </div>
+
+      <OutletLoanRates />
 
       <Dialog open={access !== null} onOpenChange={(open) => { if (!open && !saveAccess.isPending) setAccess(null); }}>
         <DialogContent>

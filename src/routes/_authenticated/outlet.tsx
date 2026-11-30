@@ -11,7 +11,8 @@ import {
   BarChart3,
   UserCog,
 } from "lucide-react";
-import { getMyRole } from "@/lib/roles.functions";
+import { getMyRoleWithRecovery as getMyRole } from "@/lib/role-access";
+import { DashboardLoadError } from "@/components/dashboard-load-error";
 import { personalDashboardLink } from "@/lib/role-nav";
 import { staffAssignmentQuery, outletOrdersQuery, profileQuery } from "@/lib/queries";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/_authenticated/outlet")({
     }
   },
   component: OutletLayout,
+  errorComponent: DashboardLoadError,
 });
 
 const nav: NavItem[] = [

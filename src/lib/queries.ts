@@ -253,10 +253,10 @@ export const myMenuQuery = (outletId: string) =>
         .from("menu_items")
         .select("*")
         .eq("outlet_id", outletId)
-        .order("category")
+        .order("price_kobo", { ascending: false })
         .order("name");
       if (error) throw new Error(error.message);
-      return data ?? [];
+      return withMenuPhotoUrls(data ?? []);
     },
   });
 
@@ -264,7 +264,7 @@ export const outletDeliveryQuery = (outletId: string) => queryOptions({
   queryKey: ["delivery-fee", outletId],
   queryFn: async () => {
     if (!outletId) return null;
-      const { data, error } = await supabase.from("outlets").select("delivery_fee_kobo, meal_cap_kobo").eq("id", outletId).single();
+      const { data, error } = await supabase.from("outlets").select("delivery_fee_kobo, meal_cap_kobo, loan_rate_7d_pct, loan_rate_14d_pct, loan_rate_30d_pct").eq("id", outletId).single();
     if (error) throw new Error(error.message);
     return data;
   },
@@ -310,3 +310,14 @@ export const creditHistoryQuery = queryOptions({
     return data ?? [];
   },
 });
+
+/** Resolves stored dish-photo paths (private menu-images bucket) to short-lived viewable URLs. */
+async function withMenuPhotoUrls<T extends { image_url: string | null }>(items: T[]): Promise<(T & { photo_url: string | null })[]> {
+  const paths = items.map((i) => i.image_url).filter((u): u is string => !!u && !/^https?:/.test(u));
+  const signed = new Map<string, string>();
+  if (paths.length) {
+    const { data } = await supabase.storage.from("menu-images").createSignedUrls(paths, 60 * 60 * 6);
+    for (const row of data ?? []) if (row.path && row.signedUrl) signed.set(row.path, row.signedUrl);
+  }
+  return items.map((i) => ({ ...i, photo_url: i.image_url ? (/^https?:/.test(i.image_url) ? i.image_url : signed.get(i.image_url) ?? null) : null }));
+}

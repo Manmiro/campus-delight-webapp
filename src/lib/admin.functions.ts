@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { isDisposableEmailAddress, normalizeEmailAddress } from "@/lib/auth-rules";
 import { mealCapSchema } from "@/lib/meal-cap-rules";
+import { loanRateSchema } from "@/lib/loan-rate-rules";
 
 async function assertCentralAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data: isAdmin } = await context.supabase.rpc("has_role", {
@@ -22,7 +23,7 @@ export const adminListOutlets = createServerFn({ method: "GET" })
     const db = await assertCentralAdmin(context);
     const { data, error } = await db
       .from("outlets")
-      .select("id, name, code, location, address, contact_phone, contact_email, status, meal_cap_kobo, price_edit_locked, created_at")
+      .select("id, name, code, location, address, contact_phone, contact_email, status, meal_cap_kobo, price_edit_locked, created_at, loan_rate_7d_pct, loan_rate_14d_pct, loan_rate_30d_pct")
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
     return data ?? [];
@@ -39,7 +40,7 @@ export const adminListOutletCatalog = createServerFn({ method: "GET" })
     const db = await assertCentralAdmin(context);
     const [{ data: outlet, error: outletError }, { data: menu, error: menuError }, { data: prices, error: priceError }] = await Promise.all([
       db.from("outlets").select("id, name, code, meal_cap_kobo, price_edit_locked").eq("id", data.outletId).single(),
-      db.from("menu_items").select("id, outlet_id, name, category, price_kobo, is_available, is_credit_eligible").eq("outlet_id", data.outletId).order("category").order("name"),
+      db.from("menu_items").select("id, outlet_id, name, category, price_kobo, is_available, is_credit_eligible").eq("outlet_id", data.outletId).order("price_kobo", { ascending: false }).order("name"),
       db.from("outlet_plan_prices").select("id, outlet_id, plan, tier, price_kobo, is_active").eq("outlet_id", data.outletId).order("plan").order("tier"),
     ]);
     if (outletError) throw new Error(outletError.message);
@@ -232,6 +233,9 @@ export const adminUpdateOutlet = createServerFn({ method: "POST" })
     contactPhone?: string;
     contactEmail?: string;
     mealCapKobo?: number;
+    loanRate7dPct?: number;
+    loanRate14dPct?: number;
+    loanRate30dPct?: number;
   }) => z.object({
     outletId: z.string().uuid(),
     status: z.enum(["active", "suspended", "inactive"]).optional(),
@@ -242,6 +246,9 @@ export const adminUpdateOutlet = createServerFn({ method: "POST" })
     contactPhone: z.string().trim().max(50).optional(),
     contactEmail: z.string().trim().email().max(254).optional().or(z.literal("")),
     mealCapKobo: z.number().int().positive().safe().optional(),
+    loanRate7dPct: loanRateSchema.optional(),
+    loanRate14dPct: loanRateSchema.optional(),
+    loanRate30dPct: loanRateSchema.optional(),
   }).parse(input))
   .handler(async ({ data, context }) => {
     await assertCentralAdmin(context);
@@ -254,6 +261,9 @@ export const adminUpdateOutlet = createServerFn({ method: "POST" })
       contact_phone?: string | null;
       contact_email?: string | null;
       meal_cap_kobo?: number;
+      loan_rate_7d_pct?: number;
+      loan_rate_14d_pct?: number;
+      loan_rate_30d_pct?: number;
     } = {};
     if (data.status !== undefined) patch.status = data.status;
     if (data.name !== undefined) patch.name = data.name;
@@ -263,6 +273,9 @@ export const adminUpdateOutlet = createServerFn({ method: "POST" })
     if (data.contactPhone !== undefined) patch.contact_phone = data.contactPhone || null;
     if (data.contactEmail !== undefined) patch.contact_email = data.contactEmail || null;
     if (data.mealCapKobo !== undefined) patch.meal_cap_kobo = data.mealCapKobo;
+    if (data.loanRate7dPct !== undefined) patch.loan_rate_7d_pct = data.loanRate7dPct;
+    if (data.loanRate14dPct !== undefined) patch.loan_rate_14d_pct = data.loanRate14dPct;
+    if (data.loanRate30dPct !== undefined) patch.loan_rate_30d_pct = data.loanRate30dPct;
     if (Object.keys(patch).length === 0) throw new Error("No outlet changes provided");
     const { data: outlet, error } = await context.supabase.rpc("admin_update_outlet_details", {
       p_outlet_id: data.outletId, p_patch: patch,

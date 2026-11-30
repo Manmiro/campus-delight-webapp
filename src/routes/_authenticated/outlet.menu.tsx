@@ -6,7 +6,7 @@ import { deliveryFeeSchema } from '@/lib/delivery-rules';
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, Bike, Save, Pencil, Trash2 } from "lucide-react";
+import { Plus, Bike, Save, Pencil, Trash2, ImagePlus } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { staffAssignmentQuery, myMenuQuery, myPlanPricesQuery, outletDeliveryQuery } from "@/lib/queries";
 import { naira } from "@/lib/format";
@@ -91,7 +91,7 @@ function OutletMenu() {
     onError: (e) => showFoodieError(e, "Update failed"),
   });
 
-  const [editing, setEditing] = useState<{ id: string; name: string; category: string; price: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; name: string; category: string; price: string; photoUrl: string | null; file: File | null } | null>(null);
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(null);
 
   const saveEdit = useMutation({
@@ -100,8 +100,16 @@ function OutletMenu() {
       const n = editing.name.trim();
       if (!n) throw new Error("Item name is required");
       if (!/^\d+(\.\d{1,2})?$/.test(editing.price.trim()) || Number(editing.price) <= 0) throw new Error("Enter a valid price in naira");
+      let imagePath: string | undefined;
+      if (editing.file) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(editing.file.type)) throw new Error("Use a JPG, PNG or WebP photo");
+        if (editing.file.size > 5 * 1024 * 1024) throw new Error("Photo must be 5 MB or smaller");
+        imagePath = `${outletId}/${editing.id}-${Date.now()}.${editing.file.type.split("/")[1]}`;
+        const up = await supabase.storage.from("menu-images").upload(imagePath, editing.file, { contentType: editing.file.type });
+        if (up.error) throw new Error(up.error.message);
+      }
       const { error } = await supabase.from("menu_items")
-        .update({ name: n, category: editing.category, price_kobo: Math.round(Number(editing.price) * 100) })
+        .update({ name: n, category: editing.category, price_kobo: Math.round(Number(editing.price) * 100), ...(imagePath ? { image_url: imagePath } : {}) })
         .eq("id", editing.id).eq("outlet_id", outletId);
       if (error) throw new Error(error.message);
     },
@@ -191,7 +199,7 @@ function OutletMenu() {
             <TableBody>
               {menu.map((m) => (
                 <TableRow key={m.id}>
-                  <TableCell className="text-sm font-medium">{m.name}</TableCell>
+                  <TableCell className="text-sm font-medium"><div className="flex items-center gap-2">{m.photo_url ? <img src={m.photo_url} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><ImagePlus className="h-4 w-4" /></span>}<span className="min-w-0">{m.name}</span></div></TableCell>
                   <TableCell className="text-xs capitalize">{m.category}</TableCell>
                   <TableCell className="text-right text-sm">{naira(m.price_kobo)}</TableCell>
                   <TableCell>
@@ -206,7 +214,7 @@ function OutletMenu() {
                     <TableCell className="text-right">
                       <div className="inline-flex gap-1">
                         <Button size="sm" variant="outline" aria-label={`Edit ${m.name}`}
-                          onClick={() => setEditing({ id: m.id, name: m.name, category: m.category, price: String(m.price_kobo / 100) })}>
+                          onClick={() => setEditing({ id: m.id, name: m.name, category: m.category, price: String(m.price_kobo / 100), photoUrl: m.photo_url, file: null })}>
                           <Pencil className="h-4 w-4" />
                         </Button>
                         <Button size="sm" variant="outline" className="text-destructive" aria-label={`Delete ${m.name}`}
@@ -235,6 +243,15 @@ function OutletMenu() {
                   <SelectTrigger className="mt-1 w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>)}</SelectContent>
                 </Select>
+              </div>
+              <div><Label htmlFor="edit-photo">Dish photo</Label>
+                <div className="mt-1 flex items-center gap-3">
+                  {editing.file || editing.photoUrl
+                    ? <img src={editing.file ? URL.createObjectURL(editing.file) : editing.photoUrl!} alt="Dish preview" className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+                    : <span className="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"><ImagePlus className="h-6 w-6" /></span>}
+                  <Input id="edit-photo" type="file" accept="image/jpeg,image/png,image/webp" className="min-w-0" onChange={(e) => setEditing({ ...editing, file: e.target.files?.[0] ?? null })} />
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">Use a real photo of this dish. JPG, PNG or WebP, up to 5 MB.</p>
               </div>
               <div><Label htmlFor="edit-price">Price (₦)</Label><Input id="edit-price" className="mt-1" inputMode="decimal" disabled={priceEditLocked} value={editing.price} onChange={(e) => setEditing({ ...editing, price: e.target.value })} /></div>
             </div>
