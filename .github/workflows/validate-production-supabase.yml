@@ -1,0 +1,45 @@
+name: Validate production Supabase credentials
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    environment: production
+
+    env:
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+    steps:
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+
+      - name: Validate configuration
+        shell: bash
+        run: |
+          test "$PROJECT_REF" = "kckxfhhehcxfcrsxaofb" || {
+            echo "::error::SUPABASE_PROJECT_REF is not the production project"
+            exit 1
+          }
+          test -n "$SUPABASE_ACCESS_TOKEN" || {
+            echo "::error::SUPABASE_ACCESS_TOKEN is missing"
+            exit 1
+          }
+          test -n "$SUPABASE_DB_PASSWORD" || {
+            echo "::error::SUPABASE_DB_PASSWORD is missing"
+            exit 1
+          }
+
+      - name: Run harmless read-only database check
+        run: >-
+          supabase db query
+          "select current_database() as database, current_user as role, now() as checked_at;"
+          --remote="$PROJECT_REF"
+          --password="$SUPABASE_DB_PASSWORD"
+          --read-only
