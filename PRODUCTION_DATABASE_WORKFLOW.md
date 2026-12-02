@@ -9,21 +9,16 @@ The production workflow always passes the production project ref explicitly and 
 
 ## One-time production baseline
 
-Do this from a reviewed branch after confirming a current backup exists:
+After confirming a current backup exists, run the **Baseline production Supabase database** GitHub Actions workflow from the `codex/production-db-workflow` branch. It uses a GitHub-hosted Ubuntu runner, so local Docker Desktop is not required. The workflow records the current production state in `supabase/migrations/` and commits the generated baseline to the review branch.
 
-```bash
-supabase login
-supabase db pull --remote=kckxfhhehcxfcrsxaofb --yes
-```
-
-Review the generated file in `supabase/migrations/`. Confirm it contains the current production schema, including:
+Review the generated file in `supabase/migrations/` before merging. Confirm it contains the current production schema, including:
 
 - `outlets.loan_rate_7d_pct`
 - `outlets.loan_rate_14d_pct`
 - `outlets.loan_rate_30d_pct`
 - `public.place_order_with_rate_quote(...)`
 
-Do not run `supabase db push` before reviewing the baseline. Commit the reviewed baseline to the branch, then open a pull request.
+Do not merge or enable the production migration workflow before reviewing the baseline. Open a pull request from the review branch after inspection.
 
 ## GitHub environment configuration
 
