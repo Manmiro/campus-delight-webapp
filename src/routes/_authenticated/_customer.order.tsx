@@ -194,7 +194,7 @@ function OrderPage() {
     { value: 'cash_wallet', label: `Cash wallet · ${naira(wallet?.balance_kobo)}`, disabled: !checkoutEnabled.cash_wallet },
     { value: 'tokens', label: `Tokens · needs ${tokensForKobo(payableKobo)}`, disabled: !checkoutEnabled.tokens },
     { value: 'subscription_entitlement', label: `Meal plan · ${mealsLeft} left · wallet ${naira(mealCharge.walletKobo)}`, disabled: !checkoutEnabled.subscription_entitlement },
-    { value: 'food_credit', label: `Eat Now & Pay Later · ${termDays} days · ${loanRatePct}%`, disabled: !checkoutEnabled.food_credit || !delivery },
+    { value: 'food_credit', label: `Eat Now & Pay Later · ${termDays} days · +${naira(creditCharge)} fee`, disabled: !checkoutEnabled.food_credit || !delivery },
   ];
 
   const methodOptions = [
@@ -515,13 +515,13 @@ function OrderPage() {
               {TERMS.map((days) => (
                 <Button key={days} type="button" variant={termDays === String(days) ? "default" : "outline"} onClick={() => setTermDays(String(days))}
                   className="h-auto min-w-0 flex-col gap-1 px-1 py-2 text-center text-xs">
-                  {days} days · {delivery ? outletLoanRate(delivery, days) : 0}%<span className="block font-normal opacity-80">+{naira(outletLoanChargeKobo(payableKobo, delivery ? outletLoanRate(delivery, days) : 0))}</span>
+                  {days} days<span className="block font-normal opacity-80">+{naira(outletLoanChargeKobo(payableKobo, delivery ? outletLoanRate(delivery, days) : 0))} fee</span>
                 </Button>
               ))}
             </div>
             <dl className="mt-3 space-y-1 text-xs">
               <div className="flex justify-between"><dt>Food now</dt><dd>{naira(totalKobo)}</dd></div>
-              <div className="flex justify-between"><dt>Interest ({loanRatePct}%)</dt><dd>{naira(creditCharge)}</dd></div>
+              <div className="flex justify-between"><dt>Term fee</dt><dd>{naira(creditCharge)}</dd></div>
               <div className="flex justify-between font-semibold"><dt>Total repayable</dt><dd>{naira(creditTotal)}</dd></div>
               <p className="pt-1 text-[11px] text-muted-foreground">
                 Due in {term} days. Part-payments welcome; settle fully on time and your limit doubles.
