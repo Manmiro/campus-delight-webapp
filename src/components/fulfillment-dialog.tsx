@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowRight, Bike, Check, MapPin, Pencil, ShoppingBasket, Wallet } from 'lucide-react';
 import logo from '@/assets/logo';
 import heroMeal from '@/assets/hero-meal';
@@ -16,7 +16,7 @@ type Props = {
   paymentStep: boolean; onContinue: () => void; onPay: () => void; onBack: () => void;
   pending: boolean; canPay: boolean; subscription: boolean; creditTotal?: number | undefined;
   mealPlanCoveredKobo?: number; mealCopayKobo?: number; mealWalletError?: string | undefined;
-  paymentOptions: { value: string; label: string; disabled: boolean }[]; method: string; onMethod: (method: string) => void;
+  paymentOptions: { value: string; label: ReactNode; disabled: boolean }[]; method: string; onMethod: (method: string) => void;
 };
 
 export function FulfillmentDialog(p: Props) {

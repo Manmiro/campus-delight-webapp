@@ -194,7 +194,7 @@ function OrderPage() {
     { value: 'cash_wallet', label: `Cash wallet · ${naira(wallet?.balance_kobo)}`, disabled: !checkoutEnabled.cash_wallet },
     { value: 'tokens', label: `Tokens · needs ${tokensForKobo(payableKobo)}`, disabled: !checkoutEnabled.tokens },
     { value: 'subscription_entitlement', label: `Meal plan · ${mealsLeft} left · wallet ${naira(mealCharge.walletKobo)}`, disabled: !checkoutEnabled.subscription_entitlement },
-    { value: 'food_credit', label: `Eat Now & Pay Later · ${termDays} days · +${naira(creditCharge)} fee`, disabled: !checkoutEnabled.food_credit || !delivery },
+    { value: 'food_credit', label: <>Eat Now &amp; Pay Later · {termDays} days · <span className="whitespace-nowrap">+{naira(creditCharge)} fee</span></>, disabled: !checkoutEnabled.food_credit || !delivery },
   ];
 
   const methodOptions = [
