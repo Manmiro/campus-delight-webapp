@@ -62,17 +62,21 @@ jobs:
             --file="$backup_file"
           )
 
-          password_encoded="$(printf '%s' "$PRODUCTION_DATABASE_URL" | sed -nE 's#^[^:]+://[^:]+:([^@]+)@.*#\1#p')"
-          if test -n "$password_encoded"; then
+          if test -n "$SUPABASE_DB_PASSWORD"; then
+            export PGPASSWORD="$SUPABASE_DB_PASSWORD"
+            pg_dump "${common_args[@]}"
+          else
+            password_encoded="$(printf '%s' "$PRODUCTION_DATABASE_URL" | sed -nE 's#^[^:]+://[^:]+:([^@]+)@.*#\1#p')"
+            test -n "$password_encoded" || {
+              echo "::error::PRODUCTION_DATABASE_URL does not contain a usable credential"
+              exit 1
+            }
             backup_uri="postgresql://postgres.$PROJECT_REF:$password_encoded@$POOLER_HOST:$POOLER_PORT/postgres?sslmode=require"
             pg_dump --dbname="$backup_uri" \
               --format=custom \
               --no-owner \
               --no-acl \
               --file="$backup_file"
-          else
-            export PGPASSWORD="$SUPABASE_DB_PASSWORD"
-            pg_dump "${common_args[@]}"
           fi
 
           sha256sum "$backup_file" > "$backup_file.sha256"
