@@ -67,7 +67,7 @@ jobs:
           }
 
       - name: Apply pending migrations
-        run: supabase db push --remote="$PROJECT_REF" --yes
+        run: supabase db push --remote="$PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" --yes
 
       - name: Verify production schema
         run: bun run scripts/verify-production-schema.ts

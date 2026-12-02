@@ -32,4 +32,6 @@ Create a GitHub environment named `production` and add:
 
 Keep the database URL and access token server-side. Never place them in `VITE_*` variables.
 
+Before running the baseline workflow, run **Validate production Supabase credentials** from GitHub Actions. It performs a harmless read-only query against the exact production project and does not print either secret.
+
 The workflow applies `supabase/migrations` and then verifies the production outlet-rate columns and rate-quote checkout function. The PostgREST reload belongs in the migration SQL that requires it, such as migration `0058`.

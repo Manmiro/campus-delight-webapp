@@ -54,7 +54,7 @@ jobs:
           }
 
       - name: Pull and record the production baseline
-        run: supabase db pull --remote="$PROJECT_REF" --yes
+        run: supabase db pull --remote="$PROJECT_REF" --password="$SUPABASE_DB_PASSWORD" --yes
 
       - name: Show generated migration files
         shell: bash
