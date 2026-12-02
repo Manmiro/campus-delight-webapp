@@ -41,5 +41,4 @@ jobs:
           supabase db query
           "select current_database() as database, current_user as role, now() as checked_at;"
           --remote="$PROJECT_REF"
-          --password="$SUPABASE_DB_PASSWORD"
           --read-only
