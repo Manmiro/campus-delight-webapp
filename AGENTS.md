@@ -35,3 +35,5 @@
 - Per-outlet loan rates have a dedicated HQ credit-page panel using the shared outlet query and rate-only patches through the audited HQ outlet RPC; outlet-detail edits omit rates to avoid overwriting independent changes. Quoted checkout locks the outlet, rejects stale rates and returns committed loan totals so quotes and receipts match enforcement while existing loans stay unchanged.
 
 - Dashboard role reads use bounded transport-only recovery and a shared route error screen; never retry mutations or substitute cached privileges when access checks fail.
+
+- Vite config picks the Vercel nitro preset only when VERCEL is set and otherwise uses @lovable.dev/vite-tanstack-config, because Lovable publishing requires dist/ output.
