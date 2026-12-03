@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { showFoodieError } from "@/lib/foodie-errors";
@@ -25,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/_customer/credit")({
 
 function CreditPage() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const askOtp = useServerFn(requestOtp);
   const submitRepayment = useServerFn(repayFoodLoan);
   const { data: profile } = useSuspenseQuery(profileQuery);
@@ -35,6 +36,7 @@ function CreditPage() {
   const [otp, setOtp] = useState("");
   const [codeSent, setCodeSent] = useState(false);
   const [sending, setSending] = useState(false);
+  const [orderIntent, setOrderIntent] = useState(false);
 
   const waitEnd = new Date(new Date(profile.created_at).getTime() + 24 * 3600 * 1000);
   const hoursLeft = Math.max(0, Math.ceil((waitEnd.getTime() - Date.now()) / 3600000));
@@ -110,7 +112,24 @@ function CreditPage() {
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Button asChild variant="secondary" className="rounded-full">
-                <Link to="/order"><UtensilsCrossed className="mr-2 h-4 w-4" /> Order on credit</Link>
+                <Link
+                  to="/order"
+                  aria-disabled={orderIntent}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    if (orderIntent) return;
+                    setOrderIntent(true);
+                    toast.success("A delicious moment is waiting ✨", {
+                      description: "Pick something joyful — future-you will be glad you did.",
+                    });
+                    window.setTimeout(() => void navigate({ to: "/order" }), 720);
+                  }}
+                  className="group/order"
+                >
+                  <UtensilsCrossed className="mr-2 h-4 w-4 transition-transform duration-300 group-hover/order:rotate-12 group-hover/order:scale-110 motion-safe:group-hover/order:animate-wiggle" />
+                  <span>{orderIntent ? "Let’s find your treat…" : "Order on credit"}</span>
+                  <span aria-hidden="true" className="ml-1 transition-transform duration-300 group-hover/order:translate-x-1">→</span>
+                </Link>
               </Button>
               {openLoan && (
                 <Button asChild variant="outline" className="rounded-full border-primary-foreground/50 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
@@ -118,12 +137,20 @@ function CreditPage() {
                 </Button>
               )}
             </div>
+            {orderIntent && (
+              <div className="mt-4 inline-flex max-w-md items-center gap-2 rounded-2xl border border-golden/40 bg-golden/15 px-3 py-2 text-sm font-semibold text-primary-foreground motion-safe:animate-pop-in" role="status" aria-live="polite">
+                <span aria-hidden="true" className="animate-float text-base motion-reduce:animate-none">🍛</span>
+                <span>Sweet choice. Something delicious is on the way.</span>
+                <Sparkles className="size-4 shrink-0 text-golden motion-safe:animate-wiggle" aria-hidden="true" />
+              </div>
+            )}
           </div>
-          <div className="relative mx-auto grid h-40 w-40 place-items-center sm:h-44 sm:w-44">
+          <div className="relative mx-auto grid h-40 w-40 place-items-center motion-safe:animate-credit-orb motion-reduce:animate-none sm:h-44 sm:w-44" aria-label={`Available to borrow ${naira(available)} of ${naira(limitKobo)}`}>
             <div
               className="absolute inset-0 rounded-full transition-all duration-700"
               style={{ background: `conic-gradient(var(--golden) ${availPct * 3.6}deg, color-mix(in oklab, var(--primary-foreground) 20%, transparent) 0)` }}
             />
+            <div className="absolute -inset-2 rounded-full border border-golden/35 opacity-70 motion-safe:animate-pulse motion-reduce:animate-none" aria-hidden="true" />
             <div className="absolute inset-3 rounded-full bg-primary" />
             <div className="relative text-center">
               <p className="text-xs opacity-80">Available</p>

@@ -684,6 +684,9 @@
 @utility animate-copy-button {
   animation: cd-copy-button 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+@utility animate-credit-orb {
+  animation: cd-credit-orb 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
 
 @keyframes cd-float {
   0%,
@@ -850,6 +853,17 @@
     transform: translateY(0) scale(0.98);
   }
 }
+@keyframes cd-credit-orb {
+  0%,
+  100% {
+    transform: scale(0.96);
+    filter: drop-shadow(0 0 0 color-mix(in oklab, var(--golden) 0%, transparent));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 18px color-mix(in oklab, var(--golden) 52%, transparent));
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .animate-float,
@@ -861,7 +875,8 @@
   .animate-copy-ring,
   .animate-copy-token,
   .animate-copy-logo,
-  .animate-copy-button {
+  .animate-copy-button,
+  .animate-credit-orb {
     animation: none;
   }
 }
