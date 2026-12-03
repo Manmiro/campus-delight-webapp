@@ -18,6 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp";
 
+const CREDIT_WELFARE_MESSAGE = "Campus Delight cares about your Feeding 💛 Enjoy your meal, and choose a repayment plan that works for you. Borrow responsibly !!!";
+
 export const Route = createFileRoute("/_authenticated/_customer/credit")({
   component: CreditPage,
   head: () => ({ meta: [{"title": "Eat Now & Pay Later — Campus Delight"}, {"name": "description", "content": "View your Campus Delight borrowing limit, verification status, loans and repayment history."}, {"property": "og:title", "content": "Eat Now & Pay Later — Campus Delight"}, {"property": "og:description", "content": "View your Campus Delight borrowing limit, verification status, loans and repayment history."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
@@ -119,9 +121,7 @@ function CreditPage() {
                     event.preventDefault();
                     if (orderIntent) return;
                     setOrderIntent(true);
-                    toast.success("A delicious moment is waiting ✨", {
-                      description: "Pick something joyful — future-you will be glad you did.",
-                    });
+                    toast.success(CREDIT_WELFARE_MESSAGE);
                     window.setTimeout(() => void navigate({ to: "/order" }), 720);
                   }}
                   className="group/order"
@@ -140,7 +140,7 @@ function CreditPage() {
             {orderIntent && (
               <div className="mt-4 inline-flex max-w-md items-center gap-2 rounded-2xl border border-golden/40 bg-golden/15 px-3 py-2 text-sm font-semibold text-primary-foreground motion-safe:animate-pop-in" role="status" aria-live="polite">
                 <span aria-hidden="true" className="animate-float text-base motion-reduce:animate-none">🍛</span>
-                <span>Sweet choice. Something delicious is on the way.</span>
+                <span>{CREDIT_WELFARE_MESSAGE}</span>
                 <Sparkles className="size-4 shrink-0 text-golden motion-safe:animate-wiggle" aria-hidden="true" />
               </div>
             )}
