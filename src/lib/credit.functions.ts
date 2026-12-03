@@ -6,7 +6,7 @@ import { smsPhone } from "@/lib/sms-rules";
 export const requestOtp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const key = process.env["PINGRAM_API_KEY"];
+    const key = process.env["TERMII_API_KEY"];
     if (!key) throw new Error("Phone verification SMS is not configured yet");
     const { data: profile, error: profileError } = await context.supabase.from("profiles").select("phone, is_active").eq("id", context.userId).single();
     if (profileError || !profile?.is_active || !profile.phone) throw new Error("Add a valid phone number to your profile first");

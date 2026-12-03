@@ -44,7 +44,9 @@ Continue developing this project from the GitHub repository and deploy through V
 
 ## Runtime ownership
 
-Vercel serves the application, Supabase provides Auth and the production database, and Pingram delivers app-owned email. Supabase Auth's Send Email Hook must target `https://campusdelight.net/api/auth/send-email`; copy the generated `v1,whsec_...` hook secret to Vercel as `SEND_EMAIL_HOOK_SECRET`. Keep `PINGRAM_API_KEY`, `CRON_SECRET`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in Vercel server-side environment variables only.
+Vercel serves the application, Supabase provides Auth and the production database, Pingram delivers app-owned email, and Termii delivers transactional phone verification SMS. Supabase Auth's Send Email Hook must target `https://campusdelight.net/api/auth/send-email`; copy the generated `v1,whsec_...` hook secret to Vercel as `SEND_EMAIL_HOOK_SECRET`. Keep `PINGRAM_API_KEY`, `TERMII_API_KEY`, `TERMII_BASE_URL`, `TERMII_SENDER_ID`, `CRON_SECRET`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in Vercel server-side environment variables only.
+
+For Termii, use the account-specific base URL shown in the Termii dashboard, an approved Sender ID, and the `dnd` channel for OTPs. Termii must enable DND delivery on the account before production use. The app continues to generate and verify five-digit codes in the service-only Supabase flow; Termii is the SMS transport and never receives a code from the browser.
 
 Database changes belong in reviewed SQL migrations and are applied by the production GitHub Actions workflow. The `verify:no-lovable-runtime` check prevents Lovable-managed runtime, build, or credential references from being reintroduced.
 
