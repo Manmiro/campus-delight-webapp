@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
 import { getMyRole } from "@/lib/roles.functions";
 import { hasConfirmedEmail } from "@/lib/auth-rules";
+import { restoreSessionWithTimeout } from "@/lib/session-restore";
 
 export type SessionHome = "/admin" | "/outlet" | "/dashboard";
+export type SessionHomeStatus = "checking" | "signedOut" | "signedIn" | "timedOut";
 
 export const roleHome = (role: string): SessionHome =>
   role === "central_admin" ? "/admin" : role.startsWith("outlet") ? "/outlet" : "/dashboard";
@@ -12,13 +13,22 @@ export const roleHome = (role: string): SessionHome =>
 /** Reads the saved session on this device (refreshing it if expired) and resolves the user's home. */
 export function useSessionHome() {
   const getRole = useServerFn(getMyRole);
-  const [state, setState] = useState<{ status: "checking" | "signedOut" | "signedIn"; home: SessionHome | null }>({ status: "checking", home: null });
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<{ status: SessionHomeStatus; home: SessionHome | null }>({ status: "checking", home: null });
+  const retry = useCallback(() => {
+    setState({ status: "checking", home: null });
+    setAttempt((value) => value + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
     void (async () => {
-      const { data } = await supabase.auth.getSession();
-      const user = data.session?.user;
+      const { session, timedOut } = await restoreSessionWithTimeout();
+      if (timedOut) {
+        if (active) setState({ status: "timedOut", home: null });
+        return;
+      }
+      const user = session?.user;
       if (!user || !hasConfirmedEmail(user)) {
         if (active) setState({ status: "signedOut", home: null });
         return;
@@ -28,7 +38,7 @@ export function useSessionHome() {
       if (active) setState({ status: "signedIn", home });
     })().catch(() => { if (active) setState({ status: "signedOut", home: null }); });
     return () => { active = false; };
-  }, [getRole]);
+  }, [attempt, getRole]);
 
-  return state;
+  return { ...state, retry };
 }

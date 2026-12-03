@@ -122,6 +122,19 @@ function Landing() {
         </div>
       </header>
 
+      {session.status === "timedOut" && (
+        <div className="mx-auto mt-4 flex max-w-6xl flex-col gap-3 rounded-2xl border border-golden/40 bg-golden/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5" role="alert">
+          <div>
+            <p className="font-semibold">Still checking your session</p>
+            <p className="text-sm text-muted-foreground">Session restore is taking longer than expected.</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="outline" size="sm" onClick={session.retry}>Retry</Button>
+            <Button size="sm" asChild><Link to="/auth" search={{ mode: "signin", ref: "" }}>Continue to sign in</Link></Button>
+          </div>
+        </div>
+      )}
+
       <main className="mx-auto max-w-6xl space-y-6 px-3 py-6 sm:px-4 sm:py-8">
         {/* Hero banner — rotating highlights */}
         <section className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

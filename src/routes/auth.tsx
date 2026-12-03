@@ -21,12 +21,14 @@ import { PasswordInput, PasswordStrengthMeter } from "@/components/password-fiel
 import logoImg from "@/assets/logo";
 import heroImg from "@/assets/hero-meal";
 import { formatFoodieError, showFoodieError } from "@/lib/foodie-errors";
+import { restoreSessionWithTimeout } from "@/lib/session-restore";
 
 const searchSchema = {
-  validateSearch: (search: Record<string, unknown>): { mode?: string; ref?: string } => {
-    const out: { mode?: string; ref?: string } = {};
+  validateSearch: (search: Record<string, unknown>): { mode?: string; ref?: string; session?: string } => {
+    const out: { mode?: string; ref?: string; session?: string } = {};
     if (typeof search["mode"] === "string") out["mode"] = search["mode"];
     if (typeof search["ref"] === "string") out["ref"] = search["ref"];
+    if (typeof search["session"] === "string") out["session"] = search["session"];
     return out;
   },
 };
@@ -72,6 +74,7 @@ function AuthPage() {
   const search = Route.useSearch();
   const initialMode = search["mode"];
   const ref = search["ref"] ?? "";
+  const arrivedAfterSessionTimeout = search["session"] === "timeout";
   const getRole = useServerFn(getMyRole);
   const welcomeReceipt = useServerFn(acknowledgeRegistrationRewards);
 
@@ -135,14 +138,22 @@ function AuthPage() {
   }
 
   // Already signed in? Show a welcome-back screen and head straight to the right dashboard.
-  const [restoring, setRestoring] = useState(true);
+  const [restoreState, setRestoreState] = useState<"checking" | "ready" | "timedOut">(
+    arrivedAfterSessionTimeout ? "timedOut" : "checking",
+  );
+  const [restoreAttempt, setRestoreAttempt] = useState(arrivedAfterSessionTimeout ? 0 : 1);
   const [welcomeName, setWelcomeName] = useState("");
   useEffect(() => {
+    if (restoreAttempt === 0) return;
     let active = true;
-    const stop = () => { if (active) setRestoring(false); };
+    const stop = () => { if (active) setRestoreState("ready"); };
     void (async () => {
-      const { data } = await supabase.auth.getSession();
-      const user = data.session?.user ?? null;
+      const { session, timedOut } = await restoreSessionWithTimeout();
+      if (timedOut) {
+        if (active) setRestoreState("timedOut");
+        return;
+      }
+      const user = session?.user ?? null;
       if (!active || !user || !hasConfirmedEmail(user)) return stop();
       setWelcomeName(greetingFirstName(user));
       const { data: profile } = await supabase
@@ -161,7 +172,18 @@ function AuthPage() {
       if (active) await navigate({ to: roleHome(role) });
     })().catch(stop);
     return () => { active = false; };
-  }, [getRole, navigate, welcomeReceipt]);
+  }, [getRole, navigate, restoreAttempt, welcomeReceipt]);
+
+  const retrySessionRestore = () => {
+    setWelcomeName("");
+    setRestoreState("checking");
+    setRestoreAttempt((attempt) => attempt + 1);
+  };
+
+  const continueToSignIn = () => {
+    setWelcomeName("");
+    setRestoreState("ready");
+  };
 
   async function resendConfirmation() {
     setBusy(true);
@@ -241,7 +263,24 @@ function AuthPage() {
     }
   }
 
-  if (restoring && !awaitingConfirm) {
+  if (restoreState === "timedOut" && !awaitingConfirm) {
+    return (
+      <CenterCard>
+        <div role="alert" aria-live="polite">
+          <h1 className="font-display text-2xl font-bold">Still checking your session</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Session restore is taking longer than expected. You can try again or continue to sign in below.
+          </p>
+        </div>
+        <Button className="mt-6 w-full" onClick={retrySessionRestore}>Retry</Button>
+        <Button variant="outline" className="mt-3 w-full" onClick={continueToSignIn}>
+          Continue to sign in
+        </Button>
+      </CenterCard>
+    );
+  }
+
+  if (restoreState === "checking" && !awaitingConfirm) {
     return (
       <CenterCard>
         <Loader2 className="mx-auto h-10 w-10 animate-spin text-primary" />
