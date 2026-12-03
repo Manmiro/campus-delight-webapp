@@ -9,8 +9,8 @@ import {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("request size and browser protections", () => {
-  it("allows sign-in and realtime connections to the configured Lovable Cloud backend", () => {
-    const origin = "https://c--26e23df5-ee2e-4a9c-9175-3fb980bfd92d-prod.lovable.cloud";
+  it("allows sign-in and realtime connections to the configured Supabase backend", () => {
+    const origin = "https://kckxfhhehcxfcrsxaofb.supabase.co";
     vi.stubEnv("VITE_SUPABASE_URL", `${origin}/`);
     const response = withSecurityHeaders(
       new Response("ok"),
@@ -24,7 +24,7 @@ describe("request size and browser protections", () => {
       .slice(1);
     expect(connections).toContain(origin);
     expect(connections).toContain(origin.replace("https:", "wss:"));
-    expect(connections).not.toContain("https://*.lovable.cloud");
+    expect(connections).not.toContain("https://*.supabase.cloud");
     expect(connections).not.toContain("*");
   });
   it("only adds the configured backend origin, never its path or credentials", () => {
@@ -96,7 +96,7 @@ describe("request size and browser protections", () => {
     expect(result.headers.get("Cache-Control")).toBe("no-store");
     expect(result.headers.get("X-Frame-Options")).toBe("SAMEORIGIN");
     expect(result.headers.get("Content-Security-Policy")).toContain(
-      "frame-ancestors 'self' https://lovable.dev",
+      "frame-ancestors 'self'",
     );
     expect(result.headers.get("Content-Security-Policy")).toContain("object-src 'none'");
     expect(result.headers.get("Strict-Transport-Security")).toContain("max-age=31536000");

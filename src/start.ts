@@ -8,7 +8,7 @@ import { isTrustedAppOrigin, isTrustedFetchSite } from "./lib/csrf-rules";
 const securityMiddleware = createMiddleware().server(async ({ request, next }) => {
   const path = new URL(request.url).pathname;
   const maxBytes =
-    path.startsWith("/lovable/") || path === "/api/internal/pingram-auth-email"
+    path === "/api/auth/send-email"
       ? 256 * 1024
       : undefined;
   const rejected = await checkRequestSize(request, maxBytes);
@@ -19,7 +19,7 @@ const securityMiddleware = createMiddleware().server(async ({ request, next }) =
 
 const errorMiddleware = createMiddleware().server(async ({ next, request, handlerType }) => {
   // RPC failures belong to Start's serializer, not the HTML error-page renderer.
-  if (handlerType === "serverFn" || new URL(request.url).pathname.startsWith("/lovable/")) return next();
+  if (handlerType === "serverFn") return next();
   try {
     return await next();
   } catch (error) {
@@ -41,7 +41,7 @@ const csrfMiddleware = createCsrfMiddleware({
   origin: (origin, ctx) => isTrustedAppOrigin(origin, ctx.request.url),
   secFetchSite: (site, ctx) => isTrustedFetchSite(site, ctx.request),
   filter: (ctx) =>
-    !new URL(ctx.request.url).pathname.startsWith("/lovable/") && ctx.handlerType === "serverFn",
+    ctx.handlerType === "serverFn",
 });
 
 export const startInstance = createStart(() => ({

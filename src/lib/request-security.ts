@@ -33,12 +33,8 @@ export function withSecurityHeaders(response: Response, request: Request): Respo
     "'self'",
     "https://*.supabase.co",
     "wss://*.supabase.co",
-    "https://*.lovable.dev",
-    "https://*.lovable.app",
-    "https://*.lovableproject.com",
   ];
-  // Lovable Cloud can expose Supabase through a project-specific lovable.cloud
-  // host. Allow the configured public backend, including its realtime transport.
+  // Allow the configured public backend, including its realtime transport.
   // Parse it so paths, credentials and untrusted CSP syntax cannot become sources.
   const configuredBackend = import.meta.env["VITE_SUPABASE_URL"];
   if (configuredBackend) {
@@ -57,7 +53,7 @@ export function withSecurityHeaders(response: Response, request: Request): Respo
     "Content-Security-Policy",
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' https://cdn.gpteng.co https://*.lovable.dev",
+      "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data:",
@@ -65,7 +61,7 @@ export function withSecurityHeaders(response: Response, request: Request): Respo
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self' https://checkout.paystack.com",
-      "frame-ancestors 'self' https://lovable.dev https://*.lovable.dev",
+      "frame-ancestors 'self'",
       "upgrade-insecure-requests",
     ].join("; "),
   );

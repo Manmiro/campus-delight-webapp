@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   migrate:
-    # Keep this off until the live database has a reviewed Supabase baseline.
+    # The production environment variable is the final safety gate.
     if: vars.PRODUCTION_DB_MIGRATIONS_ENABLED == 'true'
     runs-on: ubuntu-latest
     environment: production
@@ -71,3 +71,6 @@ jobs:
 
       - name: Verify production schema
         run: bun run scripts/verify-production-schema.ts
+
+      - name: Verify runtime ownership
+        run: bun run verify:no-lovable-runtime

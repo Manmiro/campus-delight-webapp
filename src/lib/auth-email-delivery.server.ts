@@ -14,8 +14,8 @@ export interface ManagedAuthEmail {
  * Sends the already-rendered auth email through Pingram.
  *
  * This module is server-only by filename: the Pingram secret must never be
- * reachable from the browser bundle. Lovable's auth handler calls this through
- * the internal adapter route after it has verified the signed auth webhook.
+ * reachable from the browser bundle. Supabase Auth calls the app's verified
+ * Send Email Hook, which then sends through this helper.
  */
 export async function sendAuthEmailViaPingram(
   input: ManagedAuthEmail,

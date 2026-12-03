@@ -19,11 +19,11 @@ describe("server-function domain trust", () => {
     },
   );
 
-  it("keeps preview same-origin requests working without trusting other previews", () => {
-    const origin = "https://id-preview--26e23df5-ee2e-4a9c-9175-3fb980bfd92d.lovable.app";
+  it("keeps owned-domain same-origin requests working without trusting other subdomains", () => {
+    const origin = "https://campusdelight.net";
     expect(isTrustedAppOrigin(origin, `${origin}/_serverFn/test`)).toBe(true);
     expect(isTrustedFetchSite("same-origin", new Request(`${origin}/_serverFn/test`))).toBe(true);
-    expect(isTrustedAppOrigin("https://other.lovable.app", `${origin}/_serverFn/test`)).toBe(false);
+    expect(isTrustedAppOrigin("https://evil.campusdelight.net", `${origin}/_serverFn/test`)).toBe(false);
   });
 
   it("checks a same-site Referer when Origin is missing", () => {

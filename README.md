@@ -2,7 +2,7 @@
 
 I'm building a web app for a special kind of restaurant called Campus Delight. Keep the canvas until I provide you with the product requirement document.
 
-This project was built with [Lovable](https://lovable.dev).
+Campus Delight is a TanStack Start application backed by Supabase and deployed on Vercel.
 
 ## Authentication configuration
 
@@ -18,7 +18,7 @@ Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, and a long random `TELEGRAM_W
 
 ```sh
 curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
-  -d "url=https://campus-delight-webapp.lovable.app/api/public/telegram/webhook" \
+  -d "url=https://campusdelight.net/api/public/telegram/webhook" \
   -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
 ```
 
@@ -30,17 +30,23 @@ Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, and a long random `TELEGRAM_W
 
 ```sh
 curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
-  -d "url=https://campus-delight-webapp.lovable.app/api/public/telegram/webhook" \
+  -d "url=https://campusdelight.net/api/public/telegram/webhook" \
   -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
 ```
 
 Managers and headquarters can then use the Telegram cards on their dashboards. `Connect my Telegram` opens a private bot chat, while `Add to kitchen group` opens Telegram's group-add flow. The bot replies to `/start` and only accepts short-lived links issued by an authorized dashboard user.
 
-**Live app**: https://campus-delight-webapp.lovable.app
+**Live app**: https://campusdelight.net
 
 ## Build with Lovable
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/26e23df5-ee2e-4a9c-9175-3fb980bfd92d).
+Continue developing this project from the GitHub repository and deploy through Vercel.
+
+## Runtime ownership
+
+Vercel serves the application, Supabase provides Auth and the production database, and Pingram delivers app-owned email. Supabase Auth's Send Email Hook must target `https://campusdelight.net/api/auth/send-email`; copy the generated `v1,whsec_...` hook secret to Vercel as `SEND_EMAIL_HOOK_SECRET`. Keep `PINGRAM_API_KEY`, `CRON_SECRET`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in Vercel server-side environment variables only.
+
+Database changes belong in reviewed SQL migrations and are applied by the production GitHub Actions workflow. The `verify:no-lovable-runtime` check prevents Lovable-managed runtime, build, or credential references from being reintroduced.
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.

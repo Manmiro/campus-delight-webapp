@@ -72,11 +72,10 @@ export function giftOrigin(value: string) {
   const allowed = [
     "https://campusdelight.net",
     "https://www.campusdelight.net",
-    process.env["LOVABLE_APP_ORIGIN"],
+    process.env["APP_ORIGIN"],
   ];
   if (
     allowed.includes(origin.origin) ||
-    (origin.protocol === "https:" && origin.hostname.endsWith(".lovable.app")) ||
     (["http:", "https:"].includes(origin.protocol) &&
       ["localhost", "127.0.0.1"].includes(origin.hostname))
   )

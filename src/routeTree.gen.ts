@@ -52,14 +52,11 @@ import { Route as AuthenticatedOutletOrdersRouteImport } from './routes/_authent
 import { Route as AuthenticatedOutletReportsRouteImport } from './routes/_authenticated/outlet.reports'
 import { Route as AuthenticatedOutletStaffRouteImport } from './routes/_authenticated/outlet.staff'
 import { Route as AuthenticatedOutletSubscriptionsRouteImport } from './routes/_authenticated/outlet.subscriptions'
-import { Route as ApiInternalPingramAuthEmailRouteImport } from './routes/api/internal/pingram-auth-email'
+import { Route as ApiAuthSendEmailRouteImport } from './routes/api/auth/send-email'
 import { Route as ApiPublicJobsBirthdayGreetingsRouteImport } from './routes/api/public/jobs/birthday-greetings'
 import { Route as ApiPublicJobsLoanRemindersRouteImport } from './routes/api/public/jobs/loan-reminders'
 import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack.webhook'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram.webhook'
-import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
-import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
-import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -302,12 +299,11 @@ const AuthenticatedOutletSubscriptionsRoute =
     path: '/subscriptions',
     getParentRoute: () => AuthenticatedOutletRoute,
   } as any)
-const ApiInternalPingramAuthEmailRoute =
-  ApiInternalPingramAuthEmailRouteImport.update({
-    id: '/api/internal/pingram-auth-email',
-    path: '/api/internal/pingram-auth-email',
-    getParentRoute: () => rootRouteImport,
-  } as any)
+const ApiAuthSendEmailRoute = ApiAuthSendEmailRouteImport.update({
+  id: '/api/auth/send-email',
+  path: '/api/auth/send-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsBirthdayGreetingsRoute =
   ApiPublicJobsBirthdayGreetingsRouteImport.update({
     id: '/api/public/jobs/birthday-greetings',
@@ -330,22 +326,6 @@ const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
     path: '/api/public/telegram/webhook',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
-  id: '/lovable/email/auth/preview',
-  path: '/lovable/email/auth/preview',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
-  id: '/lovable/email/auth/webhook',
-  path: '/lovable/email/auth/webhook',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LovableEmailTransactionalPreviewRoute =
-  LovableEmailTransactionalPreviewRouteImport.update({
-    id: '/lovable/email/transactional/preview',
-    path: '/lovable/email/transactional/preview',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -389,16 +369,13 @@ export interface FileRoutesByFullPath {
   '/outlet/reports': typeof AuthenticatedOutletReportsRoute
   '/outlet/staff': typeof AuthenticatedOutletStaffRoute
   '/outlet/subscriptions': typeof AuthenticatedOutletSubscriptionsRoute
-  '/api/internal/pingram-auth-email': typeof ApiInternalPingramAuthEmailRoute
+  '/api/auth/send-email': typeof ApiAuthSendEmailRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/outlet/': typeof AuthenticatedOutletIndexRoute
   '/api/public/jobs/birthday-greetings': typeof ApiPublicJobsBirthdayGreetingsRoute
   '/api/public/jobs/loan-reminders': typeof ApiPublicJobsLoanRemindersRoute
   '/api/public/paystack/webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
-  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
-  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
-  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -438,16 +415,13 @@ export interface FileRoutesByTo {
   '/outlet/reports': typeof AuthenticatedOutletReportsRoute
   '/outlet/staff': typeof AuthenticatedOutletStaffRoute
   '/outlet/subscriptions': typeof AuthenticatedOutletSubscriptionsRoute
-  '/api/internal/pingram-auth-email': typeof ApiInternalPingramAuthEmailRoute
+  '/api/auth/send-email': typeof ApiAuthSendEmailRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/outlet': typeof AuthenticatedOutletIndexRoute
   '/api/public/jobs/birthday-greetings': typeof ApiPublicJobsBirthdayGreetingsRoute
   '/api/public/jobs/loan-reminders': typeof ApiPublicJobsLoanRemindersRoute
   '/api/public/paystack/webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
-  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
-  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
-  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -492,16 +466,13 @@ export interface FileRoutesById {
   '/_authenticated/outlet/reports': typeof AuthenticatedOutletReportsRoute
   '/_authenticated/outlet/staff': typeof AuthenticatedOutletStaffRoute
   '/_authenticated/outlet/subscriptions': typeof AuthenticatedOutletSubscriptionsRoute
-  '/api/internal/pingram-auth-email': typeof ApiInternalPingramAuthEmailRoute
+  '/api/auth/send-email': typeof ApiAuthSendEmailRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/outlet/': typeof AuthenticatedOutletIndexRoute
   '/api/public/jobs/birthday-greetings': typeof ApiPublicJobsBirthdayGreetingsRoute
   '/api/public/jobs/loan-reminders': typeof ApiPublicJobsLoanRemindersRoute
   '/api/public/paystack/webhook': typeof ApiPublicPaystackWebhookRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
-  '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
-  '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
-  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -545,16 +516,13 @@ export interface FileRouteTypes {
     | '/outlet/reports'
     | '/outlet/staff'
     | '/outlet/subscriptions'
-    | '/api/internal/pingram-auth-email'
+    | '/api/auth/send-email'
     | '/admin/'
     | '/outlet/'
     | '/api/public/jobs/birthday-greetings'
     | '/api/public/jobs/loan-reminders'
     | '/api/public/paystack/webhook'
     | '/api/public/telegram/webhook'
-    | '/lovable/email/auth/preview'
-    | '/lovable/email/auth/webhook'
-    | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -594,16 +562,13 @@ export interface FileRouteTypes {
     | '/outlet/reports'
     | '/outlet/staff'
     | '/outlet/subscriptions'
-    | '/api/internal/pingram-auth-email'
+    | '/api/auth/send-email'
     | '/admin'
     | '/outlet'
     | '/api/public/jobs/birthday-greetings'
     | '/api/public/jobs/loan-reminders'
     | '/api/public/paystack/webhook'
     | '/api/public/telegram/webhook'
-    | '/lovable/email/auth/preview'
-    | '/lovable/email/auth/webhook'
-    | '/lovable/email/transactional/preview'
   id:
     | '__root__'
     | '/'
@@ -647,16 +612,13 @@ export interface FileRouteTypes {
     | '/_authenticated/outlet/reports'
     | '/_authenticated/outlet/staff'
     | '/_authenticated/outlet/subscriptions'
-    | '/api/internal/pingram-auth-email'
+    | '/api/auth/send-email'
     | '/_authenticated/admin/'
     | '/_authenticated/outlet/'
     | '/api/public/jobs/birthday-greetings'
     | '/api/public/jobs/loan-reminders'
     | '/api/public/paystack/webhook'
     | '/api/public/telegram/webhook'
-    | '/lovable/email/auth/preview'
-    | '/lovable/email/auth/webhook'
-    | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -669,14 +631,11 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   PaymentCallbackRoute: typeof PaymentCallbackRoute
-  ApiInternalPingramAuthEmailRoute: typeof ApiInternalPingramAuthEmailRoute
+  ApiAuthSendEmailRoute: typeof ApiAuthSendEmailRoute
   ApiPublicJobsBirthdayGreetingsRoute: typeof ApiPublicJobsBirthdayGreetingsRoute
   ApiPublicJobsLoanRemindersRoute: typeof ApiPublicJobsLoanRemindersRoute
   ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
-  LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
-  LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
-  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -982,11 +941,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOutletSubscriptionsRouteImport
       parentRoute: typeof AuthenticatedOutletRoute
     }
-    '/api/internal/pingram-auth-email': {
-      id: '/api/internal/pingram-auth-email'
-      path: '/api/internal/pingram-auth-email'
-      fullPath: '/api/internal/pingram-auth-email'
-      preLoaderRoute: typeof ApiInternalPingramAuthEmailRouteImport
+    '/api/auth/send-email': {
+      id: '/api/auth/send-email'
+      path: '/api/auth/send-email'
+      fullPath: '/api/auth/send-email'
+      preLoaderRoute: typeof ApiAuthSendEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/birthday-greetings': {
@@ -1015,27 +974,6 @@ declare module '@tanstack/react-router' {
       path: '/api/public/telegram/webhook'
       fullPath: '/api/public/telegram/webhook'
       preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lovable/email/auth/preview': {
-      id: '/lovable/email/auth/preview'
-      path: '/lovable/email/auth/preview'
-      fullPath: '/lovable/email/auth/preview'
-      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lovable/email/auth/webhook': {
-      id: '/lovable/email/auth/webhook'
-      path: '/lovable/email/auth/webhook'
-      fullPath: '/lovable/email/auth/webhook'
-      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/lovable/email/transactional/preview': {
-      id: '/lovable/email/transactional/preview'
-      path: '/lovable/email/transactional/preview'
-      fullPath: '/lovable/email/transactional/preview'
-      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -1160,14 +1098,11 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   PaymentCallbackRoute: PaymentCallbackRoute,
-  ApiInternalPingramAuthEmailRoute: ApiInternalPingramAuthEmailRoute,
+  ApiAuthSendEmailRoute: ApiAuthSendEmailRoute,
   ApiPublicJobsBirthdayGreetingsRoute: ApiPublicJobsBirthdayGreetingsRoute,
   ApiPublicJobsLoanRemindersRoute: ApiPublicJobsLoanRemindersRoute,
   ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
-  LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
-  LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
-  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

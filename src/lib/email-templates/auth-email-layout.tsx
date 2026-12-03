@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Body, Button, Container, Head, Heading, Html, Img, Preview, Section, Text } from '@react-email/components';
 
-const origin = 'https://campus-delight-webapp.lovable.app';
+const origin = process.env["APP_ORIGIN"] ?? import.meta.env["VITE_APP_ORIGIN"] ?? "https://campusdelight.net";
 const palette = { green: '#78A61B', gold: '#B8860B', white: '#FFFFFF', ink: '#23321D', muted: '#626D5A', soft: '#F3F7EC' };
 
 interface AuthEmailLayoutProps {

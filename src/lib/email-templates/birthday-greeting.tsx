@@ -5,7 +5,7 @@ import type { TemplateEntry } from './registry';
 export interface BirthdayProps { name?: string; gender?: string; age?: number }
 
 const c = { green: '#78A61B', deep: '#4F7410', gold: '#B8860B', cream: '#FFF8E6', white: '#FFFFFF', ink: '#23321D', muted: '#626D5A', soft: '#F3F7EC' };
-const origin = 'https://campus-delight-webapp.lovable.app';
+const origin = process.env["APP_ORIGIN"] ?? import.meta.env["VITE_APP_ORIGIN"] ?? "https://campusdelight.net";
 
 /** Gender-aware inspiring copy; falls back to neutral wording. */
 export function birthdayCopy(gender?: string) {

@@ -37,7 +37,7 @@ function WalletPage() {
   const [amount, setAmount] = useState('2000');
   const [attempted, setAttempted] = useState(false);
   const kobo = Number(amount) * 100;
-  const validAmount = amount.trim() !== '' && paymentInput.safeParse({ purpose: 'wallet_funding', amountKobo: kobo, origin: 'https://campus-delight-webapp.lovable.app' }).success;
+  const validAmount = amount.trim() !== '' && paymentInput.safeParse({ purpose: 'wallet_funding', amountKobo: kobo, origin: typeof window === 'undefined' ? 'https://campusdelight.net' : window.location.origin }).success;
   const fund = useMutation({
     mutationFn: async () => {
       const data = paymentInput.parse({ purpose: 'wallet_funding', amountKobo: kobo, origin: window.location.origin });

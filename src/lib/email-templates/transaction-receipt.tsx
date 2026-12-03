@@ -31,7 +31,7 @@ export interface ReceiptProps {
 }
 
 const colours = { green: '#78A61B', gold: '#B8860B', white: '#FFFFFF', ink: '#23321D', muted: '#626D5A', line: '#E4EADB', soft: '#F3F7EC' };
-const origin = 'https://campus-delight-webapp.lovable.app';
+const origin = process.env["APP_ORIGIN"] ?? import.meta.env["VITE_APP_ORIGIN"] ?? "https://campusdelight.net";
 export function TransactionReceipt({ kind = 'funding', name, amount = '₦2,000', reference = 'CDPS-EXAMPLE', date = '26 October 2026, 16:12', details = [] }: ReceiptProps) {
   const [title, description] = RECEIPT_TYPES[kind] ?? RECEIPT_TYPES.funding;
   return <Html lang="en"><Head /><Preview>{title} — {amount} · Campus Delight</Preview>
