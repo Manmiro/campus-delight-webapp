@@ -22,7 +22,7 @@ const entitiesAlias = [
 const vercelConfig = defineConfig({
   plugins: [
     ...tanstackStart({ server: { entry: "server" } }),
-    ...tanstackRouter({ autoCodeSplitting: false }),
+    tanstackRouter({ autoCodeSplitting: false }),
     tailwindcss(),
     tsconfigPaths(),
     react(),
