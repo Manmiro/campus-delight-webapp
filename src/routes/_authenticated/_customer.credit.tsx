@@ -114,6 +114,7 @@ function CreditPage() {
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <div className="credit-order-cta">
+                <span className="credit-order-sparkle" aria-hidden="true" />
                 <Button asChild variant="secondary" className="relative z-[1] min-h-10 rounded-full border-0 bg-secondary px-5 font-bold shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-secondary/90 hover:shadow-glow active:scale-95">
                   <Link
                     to="/order"
