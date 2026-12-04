@@ -113,24 +113,26 @@ function CreditPage() {
               Eat today, repay in 7, 14 or 30 days. Repay on time and your limit doubles.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button asChild variant="secondary" className="rounded-full">
-                <Link
-                  to="/order"
-                  aria-disabled={orderIntent}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    if (orderIntent) return;
-                    setOrderIntent(true);
-                    toast.success(CREDIT_WELFARE_MESSAGE);
-                    window.setTimeout(() => void navigate({ to: "/order" }), 720);
-                  }}
-                  className="group/order"
-                >
-                  <UtensilsCrossed className="mr-2 h-4 w-4 transition-transform duration-300 group-hover/order:rotate-12 group-hover/order:scale-110 motion-safe:group-hover/order:animate-wiggle" />
-                  <span>{orderIntent ? "Let’s find your treat…" : "Order on credit"}</span>
-                  <span aria-hidden="true" className="ml-1 transition-transform duration-300 group-hover/order:translate-x-1">→</span>
-                </Link>
-              </Button>
+              <div className="credit-order-cta">
+                <Button asChild variant="secondary" className="relative z-[1] min-h-10 rounded-full border-0 bg-secondary px-5 font-bold shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-secondary/90 hover:shadow-glow active:scale-95">
+                  <Link
+                    to="/order"
+                    aria-disabled={orderIntent}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      if (orderIntent) return;
+                      setOrderIntent(true);
+                      toast.success(CREDIT_WELFARE_MESSAGE);
+                      window.setTimeout(() => void navigate({ to: "/order" }), 720);
+                    }}
+                    className="group/order"
+                  >
+                    <UtensilsCrossed className="mr-2 h-4 w-4 transition-transform duration-300 group-hover/order:rotate-12 group-hover/order:scale-110 motion-safe:group-hover/order:animate-wiggle" />
+                    <span>{orderIntent ? "Let’s find your treat…" : "Order on credit"}</span>
+                    <span aria-hidden="true" className="ml-1 transition-transform duration-300 group-hover/order:translate-x-1">→</span>
+                  </Link>
+                </Button>
+              </div>
               {openLoan && (
                 <Button asChild variant="outline" className="rounded-full border-primary-foreground/50 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
                   <Link to="/repayments">Repay now</Link>

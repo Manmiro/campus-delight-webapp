@@ -643,6 +643,47 @@
 .referral-ticket .ambassador-code {
   perspective: 900px;
 }
+.credit-order-cta {
+  position: relative;
+  display: inline-flex;
+  isolation: isolate;
+  border-radius: 9999px;
+  padding: 2px;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--golden) 88%, white), color-mix(in oklab, var(--primary) 75%, white) 48%, color-mix(in oklab, var(--golden) 84%, transparent));
+  box-shadow: 0 12px 28px -14px color-mix(in oklab, var(--golden) 70%, transparent);
+  transition: transform 260ms ease, box-shadow 260ms ease;
+}
+.credit-order-cta::before,
+.credit-order-cta::after {
+  position: absolute;
+  pointer-events: none;
+  content: "";
+  border-radius: inherit;
+}
+.credit-order-cta::before {
+  inset: -1px;
+  z-index: 2;
+  padding: 1.5px;
+  background: conic-gradient(from 0deg, transparent 0deg 208deg, color-mix(in oklab, white 92%, transparent) 222deg, color-mix(in oklab, var(--golden) 95%, white) 244deg, color-mix(in oklab, var(--primary) 80%, white) 258deg, transparent 282deg 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: cd-credit-cta-travel 2.4s linear infinite;
+}
+.credit-order-cta::after {
+  inset: -5px;
+  z-index: 0;
+  background: conic-gradient(from 0deg, transparent 0deg 208deg, color-mix(in oklab, var(--golden) 80%, transparent) 244deg, transparent 282deg 360deg);
+  filter: blur(8px);
+  opacity: 0.55;
+  animation: cd-credit-cta-travel 2.4s linear infinite;
+}
+.credit-order-cta:hover,
+.credit-order-cta:focus-within {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 18px 34px -14px color-mix(in oklab, var(--golden) 80%, transparent);
+}
 @utility animate-float {
   animation: cd-float 5s ease-in-out infinite;
 }
@@ -864,6 +905,11 @@
     filter: drop-shadow(0 0 18px color-mix(in oklab, var(--golden) 52%, transparent));
   }
 }
+@keyframes cd-credit-cta-travel {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .animate-float,
@@ -877,6 +923,10 @@
   .animate-copy-logo,
   .animate-copy-button,
   .animate-credit-orb {
+    animation: none;
+  }
+  .credit-order-cta::before,
+  .credit-order-cta::after {
     animation: none;
   }
 }
