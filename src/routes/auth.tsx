@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Gift, Loader2, MailCheck } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronDown, Gift, Loader2, MailCheck } from "lucide-react";
 import { toast } from "sonner";
 import { publicOutletsQuery as outletsQuery } from "@/lib/catalog.queries";
 import { getMyRole } from "@/lib/roles.functions";
@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { firstNameFromFullName, greetingFirstName, hasConfirmedEmail, normalizeEmailAddress, validateSignInCredentials, validateSignInForm, validateSignUpForm, type FormErrors } from "@/lib/auth-rules";
+import { firstNameFromFullName, greetingFirstName, hasConfirmedEmail, normalizeEmailAddress, validateSignInCredentials, validateSignInForm, validateSignUpForm, validateSignUpStepOne, type FormErrors } from "@/lib/auth-rules";
 import { normalizeNigerianPhone } from "@/lib/sms-rules";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LegalLinks } from "@/components/legal-page";
@@ -22,6 +22,7 @@ import logoImg from "@/assets/logo";
 import heroImg from "@/assets/hero-meal";
 import { formatFoodieError, showFoodieError } from "@/lib/foodie-errors";
 import { restoreSessionWithTimeout } from "@/lib/session-restore";
+import { DiningPassPreview } from "@/components/dining-pass-preview";
 
 const searchSchema = {
   validateSearch: (search: Record<string, unknown>): { mode?: string; ref?: string; session?: string } => {
@@ -84,13 +85,14 @@ function AuthPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [outletId, setOutletId] = useState("");
   const [gender, setGender] = useState("");
   const [dob, setDob] = useState("");
   const [referralCode, setReferralCode] = useState(ref.toUpperCase());
   const [busy, setBusy] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [step, setStep] = useState<1 | 2>(1);
+  const [showReferral, setShowReferral] = useState(Boolean(ref));
+  const [showExtras, setShowExtras] = useState(false);
   const [awaitingConfirm, setAwaitingConfirm] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
@@ -103,6 +105,18 @@ function AuthPage() {
       return false;
     }
   })();
+
+  // Endowed progress: the pass starts 40% ready and fills as each step lands.
+  const signupProgress = Math.min(
+    100,
+    40 +
+      (firstName.trim() ? 10 : 0) +
+      (email.trim() ? 10 : 0) +
+      (password.length >= 8 ? 10 : 0) +
+      (step === 2 ? 5 : 0) +
+      (outletId ? 15 : 0) +
+      (phoneIsValid ? 10 : 0),
+  );
 
   const clearError = (field: keyof FormErrors) =>
     setErrors((prev) => {
@@ -205,10 +219,10 @@ function AuthPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
 
-    // Every field is required except the referral code, which stays optional.
+    const form = { firstName, lastName, email, phone, gender, dateOfBirth: dob, outletId, password, referralCode };
     const fieldErrors =
       mode === "signup"
-        ? validateSignUpForm({ firstName, lastName, email, phone, gender, dateOfBirth: dob, outletId, password, confirmPassword, referralCode, acceptedTerms })
+        ? step === 1 ? validateSignUpStepOne(form) : validateSignUpForm(form)
         : validateSignInForm(email, password);
     const messages = Object.values(fieldErrors).filter(Boolean) as string[];
     if (messages.length > 0) {
@@ -217,6 +231,10 @@ function AuthPage() {
       return;
     }
     setErrors({});
+    if (mode === "signup" && step === 1) {
+      setStep(2);
+      return;
+    }
 
     setBusy(true);
     try {
@@ -231,8 +249,9 @@ function AuthPage() {
               first_name: firstName.trim(),
               last_name: lastName.trim(),
               phone: normalizeNigerianPhone(phone),
-              gender,
-              date_of_birth: dob,
+              gender: gender || undefined,
+              date_of_birth: dob || undefined,
+              accepted_terms_at: new Date().toISOString(),
               outlet_id: outletId,
               referral_code: referralCode.trim().toUpperCase() || undefined,
             },
@@ -309,7 +328,7 @@ function AuthPage() {
         <Button variant="outline" className="mt-3 w-full" disabled={busy} onClick={() => {
           setMode("signin");
           setPassword("");
-          setConfirmPassword("");
+          setStep(1);
           setAwaitingConfirm(false);
         }}>
           Back to sign in
@@ -355,14 +374,14 @@ function AuthPage() {
             </div>
           )}
           <h1 className="font-display text-2xl font-bold">{mode === "signin" ? "Welcome back 👋" : "Create your account 🍛"}</h1>
-          <p className="mt-1 mb-6 text-sm text-muted-foreground">{mode === "signin" ? "Sign in to order, top up and track your meals." : "Fill in every field below — only the referral code is optional."}</p>
+          <p className="mt-1 mb-6 text-sm text-muted-foreground">{mode === "signin" ? "Sign in to order, top up and track your meals." : "Two quick steps and your welcome tokens are yours."}</p>
           <div className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
             {(["signin", "signup"] as const).map((m) => (
               <Button
                 key={m}
                 type="button"
                 variant={mode === m ? "default" : "ghost"}
-                onClick={() => { setMode(m); setErrors({}); }}
+                onClick={() => { setMode(m); setStep(1); setErrors({}); }}
                 className={`rounded-lg py-2 text-sm font-semibold transition-colors ${mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
               >
                 {m === "signin" ? "Sign in" : "Create account"}
@@ -371,10 +390,14 @@ function AuthPage() {
           </div>
 
           <form onSubmit={submit} noValidate className="space-y-4">
-            {mode === "signup" && firstName.trim() && (
-              <p className="rounded-full border border-primary/25 bg-primary/10 px-3 py-2 text-center text-sm font-semibold text-primary animate-in fade-in slide-in-from-top-1 duration-300" aria-live="polite">
-                Welcome to Campus Delight Family, {firstName.trim()}! 🍛
-              </p>
+            {mode === "signup" && (
+              <DiningPassPreview
+                name={[firstName.trim(), lastName.trim()].filter(Boolean).join(" ")}
+                outletName={outlets.find((o) => o.id === outletId)?.name ?? ""}
+                tokens={WELCOME_TOKENS}
+                progress={signupProgress}
+                stamped={Boolean(outletId)}
+              />
             )}
             {mode === "signin" && (
               <div>
@@ -383,8 +406,9 @@ function AuthPage() {
                 <FieldError message={errors.email} />
               </div>
             )}
-            {mode === "signup" && (
-              <>
+            {mode === "signup" && step === 1 && (
+              <div key="step-1" className="space-y-4 animate-in fade-in slide-in-from-left-4 duration-300">
+                <p className="text-xs font-semibold uppercase tracking-wider text-golden">Step 1 of 2 · Claim your pass</p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="firstName">First name <Required /></Label>
@@ -402,91 +426,105 @@ function AuthPage() {
                   <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); clearError("email"); }} className={GOLDEN_FIELD_CLASS} required aria-required="true" aria-invalid={Boolean(errors.email)} placeholder="you@example.com" />
                   <FieldError message={errors.email} />
                 </div>
+              </div>
+            )}
+            {(mode === "signin" || step === 1) && (
+              <div>
+                <Label htmlFor="password">Password <Required /></Label>
+                <PasswordInput id="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => { setPassword(e.target.value); clearError("password"); }} className={GOLDEN_FIELD_CLASS} required aria-required="true" aria-invalid={Boolean(errors.password)} minLength={mode === "signup" ? 8 : undefined} placeholder="••••••••" />
+                <FieldError message={errors.password} />
+                {mode === "signup" && <PasswordStrengthMeter password={password} />}
+              </div>
+            )}
+            {mode === "signup" && step === 2 && (
+              <div key="step-2" className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-golden">Step 2 of 2 · Pick your kitchen</p>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => { setStep(1); setErrors({}); }}>
+                    <ArrowLeft className="mr-1 size-4" aria-hidden="true" />Back
+                  </Button>
+                </div>
+                <fieldset>
+                  <legend className="mb-2 text-sm font-medium">Your campus outlet <Required /></legend>
+                  {outletsLoading && <p className="text-sm text-muted-foreground">Loading outlets…</p>}
+                  <div role="radiogroup" aria-label="Your campus outlet" className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {outlets.map((o) => {
+                      const active = o.id === outletId;
+                      return (
+                        <button
+                          key={o.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => { setOutletId(o.id); clearError("outletId"); }}
+                          className={`min-w-0 rounded-xl border p-3 text-left text-sm transition-all duration-200 active:scale-[0.97] ${active ? "border-primary bg-primary/10 ring-2 ring-primary/30" : "border-border bg-background/70 hover:border-golden/60"}`}
+                        >
+                          <span className="block truncate font-semibold">{active ? "✓ " : "🍛 "}{o.name}</span>
+                          {o.location && <span className="block truncate text-xs text-muted-foreground">{o.location}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <FieldError message={errors.outletId} />
+                </fieldset>
                 <div>
                   <Label htmlFor="phone">Phone number <Required /></Label>
                   <div className="relative">
-                    <Input id="phone" inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); clearError("phone"); }} className={`${GOLDEN_FIELD_CLASS} pr-10`} required aria-required="true" aria-invalid={Boolean(errors.phone)} placeholder="0803 000 0000" />
-                    {phoneIsValid && <CheckCircle2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-emerald-600 animate-in zoom-in duration-200" aria-hidden="true" />}
+                    <Input id="phone" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); clearError("phone"); }} className={`${GOLDEN_FIELD_CLASS} pr-10`} required aria-required="true" aria-invalid={Boolean(errors.phone)} placeholder="0803 000 0000" />
+                    {phoneIsValid && <CheckCircle2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-primary animate-in zoom-in duration-200" aria-hidden="true" />}
                   </div>
                   <FieldError message={errors.phone} />
+                  <p className="mt-1 text-xs text-muted-foreground">For delivery updates and unlocking Pay Later.</p>
                 </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <Label htmlFor="gender">Gender <Required /></Label>
-                    <Select value={gender} onValueChange={(v) => { setGender(v); clearError("gender"); }} required>
-                    <SelectTrigger id="gender" className={`w-full ${GOLDEN_FIELD_CLASS}`} aria-required="true" aria-invalid={Boolean(errors.gender)}>
-                        <SelectValue placeholder="Select" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="female">Female</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FieldError message={errors.gender} />
+                {showReferral ? (
+                  <div className="animate-in fade-in slide-in-from-top-1 duration-200">
+                    <Label htmlFor="referral">Friend's referral code <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                    <Input id="referral" value={referralCode} onChange={(e) => setReferralCode(e.target.value.toUpperCase())} className={GOLDEN_FIELD_CLASS} placeholder="CD482901" />
+                    {referralCode.trim() && <p className="mt-1.5 text-xs font-semibold text-primary">🎉 Referral linked — your friend gets rewarded when you order.</p>}
                   </div>
-                  <div>
-                    <Label id="dob-label">Date of birth <Required /></Label>
-                    <DobSelects value={dob} onChange={(v) => { setDob(v); clearError("dateOfBirth"); }} invalid={Boolean(errors.dateOfBirth)} />
-                    <FieldError message={errors.dateOfBirth} />
-                    {dob && <p className="mt-1.5 text-xs font-semibold text-primary animate-in fade-in slide-in-from-top-1 duration-300">We'll be the first to celebrate you on your birthday! 🎂</p>}
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor="outlet">Your preferred outlet <Required /></Label>
-                  <Select value={outletId} onValueChange={(v) => { setOutletId(v); clearError("outletId"); }} required>
-                    <SelectTrigger id="outlet" className={`w-full ${GOLDEN_FIELD_CLASS}`} aria-required="true" aria-invalid={Boolean(errors.outletId)}>
-                      <SelectValue placeholder={outletsLoading ? "Loading outlets…" : "Select your outlet"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {outlets.map((o) => (
-                        <SelectItem key={o.id} value={o.id}>
-                          {o.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FieldError message={errors.outletId} />
-                </div>
-                <div>
-                  <Label htmlFor="referral">Referral code <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                  <Input id="referral" value={referralCode} onChange={(e) => setReferralCode(e.target.value.toUpperCase())} className={GOLDEN_FIELD_CLASS} placeholder="CD482901" />
-                  {referralCode.trim() && <p className="mt-1.5 text-xs font-semibold text-emerald-600 animate-in fade-in slide-in-from-top-1 duration-300">🎉 Ambassador link active! Your bonus is sure.</p>}
-                </div>
-              </>
-            )}
-            <div>
-              <Label htmlFor="password">Password <Required /></Label>
-              <PasswordInput id="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(e) => { setPassword(e.target.value); clearError("password"); }} className={GOLDEN_FIELD_CLASS} required aria-required="true" aria-invalid={Boolean(errors.password)} minLength={mode === "signup" ? 8 : undefined} placeholder="••••••••" />
-              <FieldError message={errors.password} />
-              {mode === "signup" && <PasswordStrengthMeter password={password} />}
-            </div>
-            {mode === "signup" && (
-              <div>
-                <Label htmlFor="confirmPassword">Confirm password <Required /></Label>
-                <PasswordInput id="confirmPassword" autoComplete="new-password" value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); clearError("confirmPassword"); }} className={GOLDEN_FIELD_CLASS} required aria-required="true" aria-invalid={Boolean(errors.confirmPassword)} placeholder="••••••••" />
-                <FieldError message={errors.confirmPassword} />
-                {confirmPassword && !errors.confirmPassword && (
-                  <p className={`mt-1.5 text-xs font-semibold animate-in fade-in duration-300 ${confirmPassword === password ? "text-primary" : "text-destructive"}`}>
-                    {confirmPassword === password ? "✓ Passwords match" : "Passwords don't match yet"}
-                  </p>
+                ) : (
+                  <button type="button" onClick={() => setShowReferral(true)} className="text-sm font-semibold text-primary underline-offset-2 hover:underline">Have a friend's referral code?</button>
                 )}
+                <div className="rounded-xl border border-dashed border-golden/50">
+                  <button type="button" onClick={() => setShowExtras((v) => !v)} aria-expanded={showExtras} className="flex w-full items-center justify-between gap-2 p-3 text-left text-sm">
+                    <span className="min-w-0"><span className="font-semibold">🎂 Birthday & avatar</span> <span className="text-muted-foreground">(optional — add now or later)</span></span>
+                    <ChevronDown className={`size-4 shrink-0 transition-transform ${showExtras ? "rotate-180" : ""}`} aria-hidden="true" />
+                  </button>
+                  {showExtras && (
+                    <div className="grid grid-cols-1 gap-3 px-3 pb-3 sm:grid-cols-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                      <div>
+                        <Label htmlFor="gender">Gender</Label>
+                        <Select value={gender} onValueChange={(v) => { setGender(v); clearError("gender"); }}>
+                          <SelectTrigger id="gender" className={`w-full ${GOLDEN_FIELD_CLASS}`} aria-invalid={Boolean(errors.gender)}>
+                            <SelectValue placeholder="Select" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="male">Male</SelectItem>
+                            <SelectItem value="female">Female</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FieldError message={errors.gender} />
+                      </div>
+                      <div>
+                        <Label id="dob-label">Date of birth</Label>
+                        <DobSelects value={dob} onChange={(v) => { setDob(v); clearError("dateOfBirth"); }} invalid={Boolean(errors.dateOfBirth)} />
+                        <FieldError message={errors.dateOfBirth} />
+                        {dob && <p className="mt-1.5 text-xs font-semibold text-primary">We'll celebrate you on your birthday! 🎂</p>}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
-            {mode === "signup" && (
-              <div>
-                <label htmlFor="acceptTerms" className="flex items-start gap-3 rounded-2xl border border-border bg-secondary/40 p-3 text-sm">
-                  <input id="acceptTerms" type="checkbox" required checked={acceptedTerms} onChange={(e) => { setAcceptedTerms(e.target.checked); clearError("acceptedTerms"); }} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
-                  <span className="text-muted-foreground">
-                    I agree to the <Link to="/terms" target="_blank" className="font-semibold text-primary underline-offset-2 hover:underline">Terms and Conditions</Link> and the <Link to="/privacy" target="_blank" className="font-semibold text-primary underline-offset-2 hover:underline">Privacy Policy</Link>. <Required />
-                  </span>
-                </label>
-                <FieldError message={errors.acceptedTerms} />
-              </div>
-            )}
-            <Button type="submit" className="h-11 w-full rounded-2xl text-base shadow-glow" disabled={busy || (mode === "signup" && !acceptedTerms)}>
+            <Button type="submit" className="h-11 w-full rounded-2xl text-base shadow-glow" disabled={busy}>
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {mode === "signin" ? "Sign in" : "Create my account"}
+              {mode === "signin" ? "Sign in" : step === 1 ? `Claim my ${WELCOME_TOKENS.toLocaleString("en-NG")} tokens →` : "Enter Campus Delight 🍛"}
             </Button>
+            {mode === "signup" && step === 2 && (
+              <p className="text-center text-xs text-muted-foreground">
+                By creating your account you agree to the <Link to="/terms" target="_blank" className="font-semibold text-primary underline-offset-2 hover:underline">Terms and Conditions</Link> and the <Link to="/privacy" target="_blank" className="font-semibold text-primary underline-offset-2 hover:underline">Privacy Policy</Link>.
+              </p>
+            )}
           </form>
           {mode === "signin" && (
             <p className="mt-4 text-center text-sm text-muted-foreground">

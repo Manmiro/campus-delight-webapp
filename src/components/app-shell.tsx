@@ -65,7 +65,7 @@ async function signOut(queryClient: ReturnType<typeof useQueryClient>, navigate:
   navigate();
 }
 
-function SidebarNavigation({ sections, nav, instanceId, onNavigate }: { sections?: NavSection[]; nav?: NavItem[]; instanceId: string; onNavigate?: () => void }) {
+function SidebarNavigation({ sections, nav, instanceId, onNavigate }: { sections?: NavSection[] | undefined; nav?: NavItem[] | undefined; instanceId: string; onNavigate?: () => void }) {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
     Object.fromEntries((sections ?? [{ id: "all", items: nav ?? [] }]).map((section) => [section.id, true])),
   );
