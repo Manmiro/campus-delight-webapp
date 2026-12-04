@@ -161,24 +161,6 @@ function CreditPage() {
         </div>
       </section>
 
-      {/* Stat tiles */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[
-          { icon: TrendingUp, label: "Credit limit", value: naira(limitKobo), hint: `Doubles to ${naira(timelyLimitKobo)} on time · Drops to ${naira(lateLimitKobo)} when late`, tone: "bg-primary/10 text-primary" },
-          { icon: Wallet, label: "Available to borrow", value: naira(available), hint: "Maximum principal for your next loan", tone: "bg-golden/15 text-golden" },
-          { icon: Receipt, label: "Outstanding", value: naira(credit?.outstanding_kobo ?? 0), hint: "Existing debt stays payable no matter what", tone: "bg-destructive/10 text-destructive" },
-        ].map((s) => (
-          <div key={s.label} className="group min-w-0 rounded-3xl border border-border/60 bg-card p-5 shadow-soft transition-all hover:-translate-y-1 hover:shadow-glow">
-            <span className={`grid h-11 w-11 place-items-center rounded-2xl transition-transform group-hover:rotate-6 group-hover:scale-110 ${s.tone}`}>
-              <s.icon className="h-5 w-5" />
-            </span>
-            <p className="mt-3 text-sm text-muted-foreground">{s.label}</p>
-            <p className="font-display text-2xl font-bold">{s.value}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{s.hint}</p>
-          </div>
-        ))}
-      </div>
-
       {!eligible && (
         <section className="rounded-3xl border border-golden/40 bg-card p-5 shadow-soft sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -211,6 +193,23 @@ function CreditPage() {
         </section>
       )}
 
+      {/* Stat tiles */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          { icon: TrendingUp, label: "Credit limit", value: naira(limitKobo), hint: `Doubles to ${naira(timelyLimitKobo)} on time · Drops to ${naira(lateLimitKobo)} when late`, tone: "bg-primary/10 text-primary" },
+          { icon: Wallet, label: "Available to borrow", value: naira(available), hint: "Maximum principal for your next loan", tone: "bg-golden/15 text-golden" },
+          { icon: Receipt, label: "Outstanding", value: naira(credit?.outstanding_kobo ?? 0), hint: "Existing debt stays payable no matter what", tone: "bg-destructive/10 text-destructive" },
+        ].map((s) => (
+          <div key={s.label} className="group min-w-0 rounded-3xl border border-border/60 bg-card p-5 shadow-soft transition-all hover:-translate-y-1 hover:shadow-glow">
+            <span className={`grid h-11 w-11 place-items-center rounded-2xl transition-transform group-hover:rotate-6 group-hover:scale-110 ${s.tone}`}>
+              <s.icon className="h-5 w-5" />
+            </span>
+            <p className="mt-3 text-sm text-muted-foreground">{s.label}</p>
+            <p className="font-display text-2xl font-bold">{s.value}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{s.hint}</p>
+          </div>
+        ))}
+      </div>
 
       {hoursLeft === 0 && !verified && codeSent && (
         <Card>
