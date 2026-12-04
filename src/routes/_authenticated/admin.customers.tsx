@@ -375,17 +375,17 @@ function AdminCustomers() {
       </Dialog>
       <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open && !remove.isPending) { setDeleteTarget(null); setDeleteReason(""); } }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Delete customer account</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Delete account permanently</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Delete <span className="font-semibold text-foreground">{deleteTarget?.full_name}</span> ({deleteTarget?.customer_code})? This is allowed only for a customer with zero balances and no orders, payments, subscriptions, loans, transfers, or other financial history. Staff and Headquarters accounts cannot be deleted here.
+              Delete <span className="font-semibold text-foreground">{deleteTarget?.full_name}</span> ({deleteTarget?.customer_code})? This cannot be undone. Their sign-in, name, email, phone, birthday and photo are erased forever, and any staff or manager role is removed. If they have orders, payments, loans or other money history, those records stay under "Deleted user" so the books still balance.
             </p>
             <div>
               <Label htmlFor="delete-customer-reason">Reason</Label>
               <Input id="delete-customer-reason" className="mt-1" value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} placeholder="Required audit note" maxLength={500} />
             </div>
             <Button type="button" variant="destructive" className="w-full" disabled={!deleteTarget || !deleteReason.trim() || remove.isPending} onClick={() => remove.mutate()}>
-              {remove.isPending ? "Deleting…" : "Delete customer account"}
+              {remove.isPending ? "Deleting…" : "Delete permanently"}
             </Button>
           </div>
         </DialogContent>

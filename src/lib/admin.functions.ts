@@ -358,15 +358,27 @@ export const adminDeleteCustomer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const db = await assertCentralAdmin(context);
-    const { data: result, error } = await context.supabase.rpc("admin_delete_customer", {
-      p_customer: data.customerId,
+    const { data: result, error } = await context.supabase.rpc("admin_erase_account", {
+      p_user: data.customerId,
       p_reason: data.reason,
     });
     if (error) throw new Error(error.message);
+    const mode = (result as { mode?: string } | null)?.mode;
 
-    const { error: authError } = await db.auth.admin.deleteUser(data.customerId);
-    if (authError) throw new Error(`Customer data was removed, but authentication cleanup failed: ${authError.message}`);
-    return result;
+    if (mode === "deleted") {
+      const { error: authError } = await db.auth.admin.deleteUser(data.customerId);
+      if (authError) throw new Error(`Account data was removed, but sign-in cleanup failed: ${authError.message}`);
+    } else {
+      // Money history stays; erase the login so the person can never sign in again.
+      const { error: authError } = await db.auth.admin.updateUserById(data.customerId, {
+        email: `deleted-${data.customerId}@deleted.campusdelight.net`,
+        password: crypto.randomUUID() + crypto.randomUUID(),
+        user_metadata: {},
+        ban_duration: "876000h",
+      });
+      if (authError) throw new Error(`Account was anonymised, but sign-in cleanup failed: ${authError.message}`);
+    }
+    return { customer_id: data.customerId, deleted: true, mode };
   });
 
 /** Creates (or reuses) an outlet manager account with the outlet_staff assignment. */
@@ -466,7 +478,7 @@ export const adminDecideTransfer = createServerFn({ method: "POST" })
 
 export const adminUpdateConfig = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { key: string; value: unknown }) => ({ ...input, value: JSON.parse(JSON.stringify(input.value)) as Json }))
+  .inputValidator((input: { key: string; value: unknown }) => ({ ...input, value: JSON.parse(JSON.stringify(input.value)) as NonNullable<Json> }))
   .handler(async ({ data, context }) => {
     const db = await assertCentralAdmin(context);
     const { error } = await db

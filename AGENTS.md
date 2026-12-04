@@ -37,3 +37,4 @@
 - Dashboard role reads use bounded transport-only recovery and a shared route error screen; never retry mutations or substitute cached privileges when access checks fail.
 
 - Vite config picks the Vercel nitro preset only when VERCEL is set and otherwise uses @lovable.dev/vite-tanstack-config, because Lovable publishing requires dist/ output.
+- HQ account deletion goes through the audited `admin_erase_account` RPC: unused accounts are hard-deleted, accounts with money history are anonymised ("Deleted user", sign-in erased and banned) so append-only ledgers stay intact.
