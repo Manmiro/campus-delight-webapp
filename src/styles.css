@@ -226,15 +226,15 @@
 
 .cd-global-loading-mark {
   position: relative;
-  width: 7rem;
-  height: 7rem;
-  filter: drop-shadow(0 12px 22px color-mix(in oklab, #78a61b 30%, transparent));
+  width: 4.9rem;
+  height: 4.9rem;
+  filter: drop-shadow(0 8px 15px color-mix(in oklab, #78a61b 30%, transparent));
 }
 
 .cd-global-loading-ring {
   position: absolute;
   inset: 0;
-  padding: 0.32rem;
+  padding: 0.22rem;
   border-radius: 9999px;
   background: conic-gradient(from 0deg, #78a61b, #b8860b, #78a61b);
   animation: cd-global-loading-ring-spin 1.15s linear infinite;
@@ -245,7 +245,7 @@
   width: 100%;
   height: 100%;
   place-items: center;
-  padding: 0.42rem;
+  padding: 0.29rem;
   border-radius: inherit;
   background: color-mix(in oklab, var(--background) 94%, transparent);
 }
@@ -508,15 +508,15 @@
 
 .cd-global-loading-mark {
   position: relative;
-  width: 7rem;
-  height: 7rem;
-  filter: drop-shadow(0 12px 22px color-mix(in oklab, #78A61B 30%, transparent));
+  width: 4.9rem;
+  height: 4.9rem;
+  filter: drop-shadow(0 8px 15px color-mix(in oklab, #78A61B 30%, transparent));
 }
 
 .cd-global-loading-ring {
   position: absolute;
   inset: 0;
-  padding: 0.32rem;
+  padding: 0.22rem;
   border-radius: 9999px;
   background: conic-gradient(from 0deg, #78A61B, #B8860B, #78A61B);
   animation: cd-global-loading-ring-spin 1.15s linear infinite;
@@ -527,7 +527,7 @@
   width: 100%;
   height: 100%;
   place-items: center;
-  padding: 0.42rem;
+  padding: 0.29rem;
   border-radius: inherit;
   background: color-mix(in oklab, var(--background) 94%, transparent);
 }
