@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstNameFromFullName, greetingFirstName, hasConfirmedEmail, isDisposableEmailAddress, normalizeEmailAddress, validateSignInCredentials, validateSignInForm, validateSignUpForm, passwordStrength } from "@/lib/auth-rules";
+import { firstNameFromFullName, greetingFirstName, hasConfirmedEmail, isDisposableEmailAddress, normalizeEmailAddress, validateSignInCredentials, validateSignInForm, validateSignUpForm, validateSignUpStepOne, passwordStrength } from "@/lib/auth-rules";
 
 describe("Customer email verification and sign-in", () => {
   it("requires an email address to sign in", () => {
@@ -37,12 +37,10 @@ const completeSignUp = {
   dateOfBirth: "2004-05-12",
   outletId: "5b9e7af9-16ed-47b8-8d2f-e7ac8c2362b3",
   password: "sunset-garden",
-  confirmPassword: "sunset-garden",
   referralCode: "",
-  acceptedTerms: true,
 };
 
-describe("Customer sign-up form requires every field except the referral code", () => {
+describe("Customer sign-up form requires name, email, password, phone and outlet", () => {
   it("accepts a complete sign-up with no referral code", () => {
     expect(validateSignUpForm(completeSignUp)).toEqual({});
   });
@@ -89,12 +87,12 @@ describe("Customer sign-up form requires every field except the referral code", 
     });
   });
 
-  it("requires a gender", () => {
-    expect(validateSignUpForm({ ...completeSignUp, gender: "" })).toEqual({ gender: "Select your gender" });
+  it("lets gender and birthday be added later", () => {
+    expect(validateSignUpForm({ ...completeSignUp, gender: "", dateOfBirth: "" })).toEqual({});
+    expect(validateSignUpForm({ ...completeSignUp, gender: "other" })).toEqual({ gender: "Select your gender" });
   });
 
-  it("requires a real date of birth", () => {
-    expect(validateSignUpForm({ ...completeSignUp, dateOfBirth: "" })).toEqual({ dateOfBirth: "Enter your date of birth" });
+  it("rejects an impossible date of birth when one is given", () => {
     expect(validateSignUpForm({ ...completeSignUp, dateOfBirth: "2999-01-01" })).toEqual({
       dateOfBirth: "Date of birth cannot be in the future",
     });
@@ -107,16 +105,15 @@ describe("Customer sign-up form requires every field except the referral code", 
   });
 
   it("requires a password of at least eight characters", () => {
-    expect(validateSignUpForm({ ...completeSignUp, password: "", confirmPassword: "" })).toEqual({ password: "Enter a password", confirmPassword: "Confirm your password" });
-    expect(validateSignUpForm({ ...completeSignUp, password: "1234567", confirmPassword: "1234567" })).toEqual({
+    expect(validateSignUpForm({ ...completeSignUp, password: "" })).toEqual({ password: "Enter a password" });
+    expect(validateSignUpForm({ ...completeSignUp, password: "1234567" })).toEqual({
       password: "Password must be at least 8 characters",
     });
   });
 
-  it("requires the terms and privacy policy to be accepted", () => {
-    expect(validateSignUpForm({ ...completeSignUp, acceptedTerms: false })).toEqual({
-      acceptedTerms: "Please accept the Terms and Conditions and Privacy Policy",
-    });
+  it("checks only name, email and password on the first step", () => {
+    expect(validateSignUpStepOne({ ...completeSignUp, phone: "", outletId: "" })).toEqual({});
+    expect(Object.keys(validateSignUpStepOne({ ...completeSignUp, email: "", phone: "" }))).toEqual(["email"]);
   });
 
   it("never blocks a sign-up because of a missing referral code", () => {
@@ -135,22 +132,17 @@ describe("Customer sign-up form requires every field except the referral code", 
       dateOfBirth: "",
       outletId: "",
       password: "",
-      confirmPassword: "",
       referralCode: "",
-      acceptedTerms: false,
     });
     expect(Object.keys(errors).sort()).toEqual(
-      ["acceptedTerms", "confirmPassword", "dateOfBirth", "email", "firstName", "gender", "lastName", "outletId", "password", "phone"].sort(),
+      ["email", "firstName", "lastName", "outletId", "password", "phone"].sort(),
     );
   });
 });
 
-describe("password confirmation and strength", () => {
-  it("rejects a confirmation that does not match", () => {
-    expect(validateSignUpForm({ ...completeSignUp, confirmPassword: "sunset-garde" })).toEqual({ confirmPassword: "Passwords do not match" });
-  });
+describe("password strength", () => {
   it("accepts an 8-character password", () => {
-    expect(validateSignUpForm({ ...completeSignUp, password: "abcd1234", confirmPassword: "abcd1234" })).toEqual({});
+    expect(validateSignUpForm({ ...completeSignUp, password: "abcd1234" })).toEqual({});
   });
   it("rates strength", () => {
     expect(passwordStrength("abc").label).toBe("Too short");

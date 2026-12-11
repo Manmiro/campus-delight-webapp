@@ -98,15 +98,18 @@ export type SignUpForm = {
   dateOfBirth: string;
   outletId: string;
   password: string;
-  confirmPassword: string;
   referralCode: string;
-  acceptedTerms: boolean;
 };
+
+/** Sign-up runs in two short steps; these fields belong to the first. */
+export const SIGN_UP_STEP_ONE_FIELDS = ["firstName", "lastName", "email", "password"] as const;
 
 export type FormErrors = Partial<Record<keyof SignUpForm | "referralCode", string>>;
 
 /**
- * Every sign-up field is required except the referral code, which stays optional.
+ * Required: name, email, password, phone and outlet (PRD registration fields).
+ * Gender and date of birth are optional at sign-up but validated when given;
+ * the referral code stays optional.
  * Rules live here so the form, future forms and tests all agree.
  */
 export function validateSignUpForm(form: SignUpForm): FormErrors {
@@ -132,11 +135,9 @@ export function validateSignUpForm(form: SignUpForm): FormErrors {
     }
   }
 
-  if (!form.gender) errors.gender = "Select your gender";
-  else if (form.gender !== "male" && form.gender !== "female") errors.gender = "Select your gender";
+  if (form.gender && form.gender !== "male" && form.gender !== "female") errors.gender = "Select your gender";
 
-  if (!form.dateOfBirth) errors.dateOfBirth = "Enter your date of birth";
-  else {
+  if (form.dateOfBirth) {
     const dob = new Date(form.dateOfBirth);
     if (Number.isNaN(dob.getTime())) errors.dateOfBirth = "Enter a valid date of birth";
     else if (dob.getTime() > Date.now()) errors.dateOfBirth = "Date of birth cannot be in the future";
@@ -148,12 +149,15 @@ export function validateSignUpForm(form: SignUpForm): FormErrors {
   if (!form.password) errors.password = "Enter a password";
   else if (form.password.length < MIN_PASSWORD_LENGTH) errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
 
-  if (!form.confirmPassword) errors.confirmPassword = "Confirm your password";
-  else if (form.confirmPassword !== form.password) errors.confirmPassword = "Passwords do not match";
-
-  if (!form.acceptedTerms) errors.acceptedTerms = "Please accept the Terms and Conditions and Privacy Policy";
-
   // referralCode is deliberately never validated: it is optional.
+  return errors;
+}
+
+/** Errors for the first sign-up step only (name, email, password). */
+export function validateSignUpStepOne(form: SignUpForm): FormErrors {
+  const all = validateSignUpForm(form);
+  const errors: FormErrors = {};
+  for (const key of SIGN_UP_STEP_ONE_FIELDS) if (all[key]) errors[key] = all[key];
   return errors;
 }
 

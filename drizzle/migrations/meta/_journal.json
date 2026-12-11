@@ -407,6 +407,13 @@
       "when": 1796043835836,
       "tag": "0058_reload_api_schema_cache_pay_later_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796390834019,
+      "tag": "0059_admin_erase_any_account",
+      "breakpoints": true
     }
   ]
 }

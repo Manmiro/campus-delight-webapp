@@ -10,12 +10,14 @@ import {
 import { Button } from "@/components/ui/button";
 
 const PROMPT_DELAY_MS = 5_000;
+// Paused by the business until further notice; set to true to show the prompt again.
+const PROMPT_ENABLED = false;
 
 export function MobileAppPrompt() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (isInstalledAppEnvironment() || wasMobileAppPromptDismissed()) return;
+    if (!PROMPT_ENABLED || isInstalledAppEnvironment() || wasMobileAppPromptDismissed()) return;
 
     const timer = window.setTimeout(() => setVisible(true), PROMPT_DELAY_MS);
     return () => window.clearTimeout(timer);

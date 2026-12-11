@@ -24,6 +24,7 @@ export type Database = {
           entity_id: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -55,6 +56,7 @@ export type Database = {
           previous_limit_kobo: number
           trigger_loan_id: string | null
         }
+        ComputedFields: never
         Insert: {
           adjustment_type: string
           created_at?: string
@@ -99,6 +101,7 @@ export type Database = {
           outstanding_kobo: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           credit_limit_kobo?: number
           customer_id: string
@@ -131,6 +134,7 @@ export type Database = {
           spin_tokens: number
           streak: number
         }
+        ComputedFields: never
         Insert: {
           bonus_tokens?: number
           checkin_date: string
@@ -165,6 +169,7 @@ export type Database = {
           read_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           message_id: string
           read_at?: string
@@ -200,6 +205,7 @@ export type Database = {
           subject: string
           target_outlet_id: string | null
         }
+        ComputedFields: never
         Insert: {
           attachment_content_type?: string | null
           attachment_name?: string | null
@@ -251,6 +257,7 @@ export type Database = {
           idempotency_key: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           idempotency_key: string
@@ -274,13 +281,14 @@ export type Database = {
           payload: Json | null
           reference: string
           related_id: string | null
-          selection: Json
+          selection: NonNullable<Json>
           sponsor_email: string
           sponsor_name: string
           status: string
           verified_at: string | null
           wallet_fallback: boolean
         }
+        ComputedFields: never
         Insert: {
           amount_kobo: number
           created_at?: string
@@ -291,7 +299,7 @@ export type Database = {
           payload?: Json | null
           reference: string
           related_id?: string | null
-          selection: Json
+          selection: NonNullable<Json>
           sponsor_email: string
           sponsor_name: string
           status?: string
@@ -308,7 +316,7 @@ export type Database = {
           payload?: Json | null
           reference?: string
           related_id?: string | null
-          selection?: Json
+          selection?: NonNullable<Json>
           sponsor_email?: string
           sponsor_name?: string
           status?: string
@@ -339,6 +347,7 @@ export type Database = {
           reminder_date: string
           sent_at: string
         }
+        ComputedFields: never
         Insert: {
           days_left: number
           loan_id: string
@@ -372,6 +381,7 @@ export type Database = {
           reference: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount_kobo: number
           created_at?: string
@@ -418,6 +428,7 @@ export type Database = {
           updated_at: string
           updated_by: string
         }
+        ComputedFields: never
         Insert: {
           loan_id: string
           ordering_restored?: boolean
@@ -460,6 +471,7 @@ export type Database = {
           term_days: number
           total_due_kobo: number
         }
+        ComputedFields: never
         Insert: {
           charge_kobo: number
           created_at?: string
@@ -519,6 +531,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -567,6 +580,7 @@ export type Database = {
           service_date: string
           subscription_id: string
         }
+        ComputedFields: never
         Insert: {
           allowance: number
           customer_id: string
@@ -613,6 +627,7 @@ export type Database = {
           outlet_id: string
           price_kobo: number
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -656,6 +671,7 @@ export type Database = {
           is_read: boolean
           title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -691,6 +707,7 @@ export type Database = {
           quantity: number
           unit_price_kobo: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           item_name: string
@@ -745,6 +762,7 @@ export type Database = {
           tokens_used: number | null
           total_kobo: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -821,6 +839,7 @@ export type Database = {
           phone: string | null
           purpose: string
         }
+        ComputedFields: never
         Insert: {
           code_hash: string
           consumed?: boolean
@@ -863,6 +882,7 @@ export type Database = {
           price_kobo: number
           tier: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -899,6 +919,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           outlet_id: string
@@ -933,6 +954,7 @@ export type Database = {
           linked_by: string | null
           outlet_id: string
         }
+        ComputedFields: never
         Insert: {
           chat_id: number
           chat_title?: string | null
@@ -976,6 +998,7 @@ export type Database = {
           status: string
           to_outlet_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -1048,6 +1071,7 @@ export type Database = {
           status: string
           subscription_meal_cap_kobo: number
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           code: string
@@ -1103,6 +1127,7 @@ export type Database = {
           status: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_kobo: number
           checkout_snapshot?: Json | null
@@ -1159,6 +1184,7 @@ export type Database = {
           referral_code: string
           verification_status: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -1213,6 +1239,7 @@ export type Database = {
           rewarded_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1254,6 +1281,7 @@ export type Database = {
           requests: number
           window_started_at: string
         }
+        ComputedFields: never
         Insert: {
           key_hash: string
           requests: number
@@ -1281,6 +1309,7 @@ export type Database = {
           status: string
           tier: string
         }
+        ComputedFields: never
         Insert: {
           activated_at?: string | null
           created_at?: string
@@ -1331,19 +1360,20 @@ export type Database = {
           key: string
           updated_at: string
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
           updated_by?: string | null
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1356,6 +1386,7 @@ export type Database = {
           outlet_id: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           code_hash: string
           created_at?: string
@@ -1387,6 +1418,7 @@ export type Database = {
           claimed_at: string
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed_at?: string
           order_id: string
@@ -1413,6 +1445,7 @@ export type Database = {
           transferable_tokens: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           available_tokens?: number
           customer_id: string
@@ -1453,6 +1486,7 @@ export type Database = {
           to_locked: number
           tx_type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           available_after: number
@@ -1504,6 +1538,7 @@ export type Database = {
           sender_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fee_tokens?: number
@@ -1547,6 +1582,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -1573,6 +1609,7 @@ export type Database = {
           related_payment_id: string | null
           tx_type: string
         }
+        ComputedFields: never
         Insert: {
           amount_kobo: number
           balance_after_kobo: number
@@ -1615,6 +1652,7 @@ export type Database = {
           customer_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           balance_kobo?: number
           customer_id: string
@@ -1642,6 +1680,7 @@ export type Database = {
           private_key: string
           public_key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: boolean
@@ -1689,6 +1728,10 @@ export type Database = {
         Returns: Json
       }
       admin_delete_outlet: { Args: { p_outlet_id: string }; Returns: Json }
+      admin_erase_account: {
+        Args: { p_reason: string; p_user: string }
+        Returns: Json
+      }
       admin_remove_outlet_manager: {
         Args: { p_outlet_id: string; p_reason: string }
         Returns: Json
@@ -1766,7 +1809,7 @@ export type Database = {
         Returns: boolean
       }
       cancel_order: { Args: { p_order_id: string }; Returns: undefined }
-      claim_daily_checkin: { Args: never; Returns: Json }
+      claim_daily_checkin: { Args: Record<PropertyKey, never>; Returns: Json }
       consume_request_budget: {
         Args: { p_key_hash: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
@@ -1779,9 +1822,12 @@ export type Database = {
         Args: { p_amount: number; p_customer: string; p_reference: string }
         Returns: Json
       }
-      customer_loan_restrictions: { Args: never; Returns: Json }
+      customer_loan_restrictions: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       due_loan_reminders: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           balance_kobo: number
           customer_id: string
@@ -1805,8 +1851,8 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_active_user: { Args: never; Returns: boolean }
-      is_central_admin: { Args: never; Returns: boolean }
+      is_active_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_central_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_outlet_manager: { Args: { _outlet_id: string }; Returns: boolean }
       is_outlet_staff: { Args: { _outlet_id: string }; Returns: boolean }
       issue_sms_otp: { Args: { p_customer: string }; Returns: Json }
@@ -1815,11 +1861,14 @@ export type Database = {
         Args: { p_referred_id: string; p_referrer_id: string }
         Returns: undefined
       }
-      my_outlet_id: { Args: never; Returns: string }
-      my_profile_outlet_id: { Args: never; Returns: string }
+      my_outlet_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_profile_outlet_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       normalize_nigerian_phone: { Args: { p_phone: string }; Returns: string }
       overdue_loan_warnings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           balance_kobo: number
           customer_id: string
@@ -1894,7 +1943,7 @@ export type Database = {
         }
         Returns: number
       }
-      process_overdue_loans: { Args: never; Returns: Json }
+      process_overdue_loans: { Args: Record<PropertyKey, never>; Returns: Json }
       refresh_customer_outstanding: {
         Args: { p_customer: string }
         Returns: number
@@ -1908,7 +1957,10 @@ export type Database = {
         Returns: Json
       }
       request_otp: { Args: { p_purpose?: string }; Returns: string }
-      require_active_user: { Args: never; Returns: undefined }
+      require_active_user: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       set_outlet_delivery_fee: {
         Args: { p_fee_kobo: number; p_outlet_id: string }
         Returns: undefined
@@ -1945,7 +1997,7 @@ export type Database = {
       }
       verify_otp: { Args: { p_code: string }; Returns: boolean }
       weekly_leaderboard: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           checkins: number
           display_name: string
