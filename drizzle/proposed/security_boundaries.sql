@@ -127,6 +127,97 @@ BEGIN
   END LOOP;
 END; $guards$;
 
+-- Approval, profile reassignment, notification and audit logging must commit
+-- together. The server handler sends email only after this transaction returns.
+CREATE OR REPLACE FUNCTION public.admin_decide_outlet_transfer(
+  p_application_id uuid,
+  p_approve boolean,
+  p_note text DEFAULT NULL
+)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_app public.outlet_transfer_applications%ROWTYPE;
+  v_status text;
+BEGIN
+  IF auth.uid() IS NULL OR NOT coalesce(public.is_central_admin(), false) THEN
+    RAISE EXCEPTION 'Forbidden: central administrators only';
+  END IF;
+  IF p_note IS NOT NULL AND length(btrim(p_note)) > 500 THEN
+    RAISE EXCEPTION 'Transfer note is too long';
+  END IF;
+
+  SELECT * INTO v_app
+  FROM public.outlet_transfer_applications
+  WHERE id = p_application_id
+    AND status IN ('submitted', 'under_review')
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Application not found or already decided';
+  END IF;
+
+  IF p_approve THEN
+    PERFORM 1 FROM public.profiles WHERE id = v_app.customer_id FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Customer profile not found'; END IF;
+    UPDATE public.profiles SET outlet_id = v_app.to_outlet_id WHERE id = v_app.customer_id;
+    UPDATE public.outlet_transfer_applications
+      SET status = 'completed', reviewed_by = auth.uid(), decided_at = now(), completed_at = now()
+      WHERE id = v_app.id
+      RETURNING status INTO v_status;
+    INSERT INTO public.notifications(customer_id, title, body)
+      VALUES(v_app.customer_id, 'Outlet transfer completed',
+        'Your transfer was approved. Future orders and subscriptions now use your new outlet.');
+  ELSE
+    UPDATE public.outlet_transfer_applications
+      SET status = 'rejected', reviewed_by = auth.uid(), decided_at = now()
+      WHERE id = v_app.id
+      RETURNING status INTO v_status;
+    INSERT INTO public.notifications(customer_id, title, body)
+      VALUES(v_app.customer_id, 'Transfer application rejected',
+        coalesce(nullif(btrim(p_note), ''), 'Your transfer application was not approved.'));
+  END IF;
+
+  INSERT INTO public.audit_logs(actor_id, action, entity, entity_id, details)
+    VALUES(auth.uid(), 'decide_outlet_transfer', 'outlet_transfer_applications', v_app.id::text,
+      jsonb_build_object('approved', p_approve, 'note', nullif(btrim(p_note), '')));
+  RETURN jsonb_build_object('application_id', v_app.id, 'status', v_status);
+END; $$;
+
+-- Standard Webhooks signatures have a short replay window. These claims make
+-- delivery idempotent across retries and concurrent duplicate requests.
+CREATE TABLE IF NOT EXISTS public.auth_email_webhook_claims (
+  webhook_id text PRIMARY KEY CHECK(length(btrim(webhook_id)) BETWEEN 1 AND 200),
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.auth_email_webhook_claims ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.auth_email_webhook_claims FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.auth_email_webhook_claims TO service_role;
+
+CREATE OR REPLACE FUNCTION public.claim_auth_email_webhook(p_webhook_id text, p_ttl_seconds integer DEFAULT 600)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_rows integer;
+BEGIN
+  IF p_webhook_id IS NULL OR length(btrim(p_webhook_id)) NOT BETWEEN 1 AND 200 THEN
+    RAISE EXCEPTION 'Invalid webhook id';
+  END IF;
+  IF p_ttl_seconds IS NULL OR p_ttl_seconds NOT BETWEEN 60 AND 3600 THEN
+    RAISE EXCEPTION 'Invalid webhook claim lifetime';
+  END IF;
+  DELETE FROM public.auth_email_webhook_claims WHERE expires_at <= now();
+  INSERT INTO public.auth_email_webhook_claims(webhook_id, expires_at)
+    VALUES(btrim(p_webhook_id), now() + make_interval(secs => p_ttl_seconds))
+    ON CONFLICT (webhook_id) DO NOTHING;
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  RETURN v_rows = 1;
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.release_auth_email_webhook(p_webhook_id text)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  DELETE FROM public.auth_email_webhook_claims WHERE webhook_id = btrim(p_webhook_id);
+  RETURN FOUND;
+END; $$;
+
 -- No public financial definer helper inherits PostgreSQL's PUBLIC EXECUTE.
 -- The allowlist is the app's intentional authenticated RPC surface.
 DO $privileges$
@@ -137,13 +228,14 @@ BEGIN
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC,anon,authenticated',f.signature);
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role',f.signature);
     IF f.proname IN ('has_role','is_active_user','is_central_admin','is_outlet_staff','is_outlet_manager','my_outlet_id',
-      'transfer_tokens','place_order','place_order_with_fulfillment','repay_loan','apply_outlet_transfer','verify_otp',
+      'transfer_tokens','place_order','place_order_with_fulfillment','place_order_with_rate_quote','repay_loan','apply_outlet_transfer','verify_otp',
       'claim_daily_checkin','weekly_leaderboard','customer_loan_restrictions','can_read_dashboard_message',
       'set_outlet_delivery_fee','fulfill_order','cancel_order','admin_adjust_balances','admin_set_account_status',
       'admin_adjust_credit_limit','admin_remove_outlet_manager','admin_replace_outlet_manager',
       'admin_set_outlet_manager_suspension','admin_delete_customer','admin_delete_outlet',
       'admin_set_outlet_price_edit_lock','admin_set_outlet_meal_cap','admin_update_outlet_details',
-      'admin_set_loan_restriction_exception') THEN
+      'admin_set_loan_restriction_exception','admin_set_outlet_push_policy','admin_decide_outlet_transfer',
+      'my_profile_outlet_id') THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated',f.signature);
     END IF;
   END LOOP;
@@ -178,8 +270,18 @@ REVOKE ALL ON FUNCTION public.consume_request_budget(text,integer,integer) FROM 
 GRANT EXECUTE ON FUNCTION public.consume_request_budget(text,integer,integer) TO service_role;
 
 -- Restrict attachment content types at storage, before browsers can upload.
-UPDATE storage.buckets SET allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp','image/gif'] WHERE id='avatars';
-UPDATE storage.buckets SET allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain'] WHERE id='dashboard-attachments';
+UPDATE storage.buckets SET
+  allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp','image/gif'],
+  file_size_limit=5242880
+WHERE id='avatars';
+UPDATE storage.buckets SET
+  allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp','image/gif','application/pdf','text/plain'],
+  file_size_limit=1048576
+WHERE id='dashboard-attachments';
+UPDATE storage.buckets SET
+  allowed_mime_types=ARRAY['image/jpeg','image/png','image/webp','image/gif'],
+  file_size_limit=5242880
+WHERE id='menu-images';
 
 -- Bind settlement to the plan and outlet that were actually quoted. Old pending
 -- payments without snapshots are revalidated; mismatches are credited once to

@@ -71,7 +71,8 @@ REVOKE ALL ON FUNCTION public.admin_update_outlet_details(uuid,jsonb) FROM PUBLI
 GRANT EXECUTE ON FUNCTION public.admin_update_outlet_details(uuid,jsonb) TO authenticated;
 
 -- Replace the old signature so PostgREST cannot select a cap-free overload.
-DROP FUNCTION public.place_order_with_fulfillment(jsonb,text,text,text,bigint,uuid,integer);
+DROP FUNCTION IF EXISTS public.place_order_with_fulfillment(jsonb,text,text,text,bigint,uuid,integer);
+DROP FUNCTION IF EXISTS public.place_order_with_fulfillment(jsonb,text,text,text,bigint,uuid,integer,bigint);
 CREATE OR REPLACE FUNCTION public.place_order_with_fulfillment(p_items jsonb,p_payment_method text,p_fulfillment_method text,p_delivery_address text DEFAULT NULL,p_expected_fee_kobo bigint DEFAULT NULL,p_subscription_id uuid DEFAULT NULL,p_loan_term_days integer DEFAULT NULL,p_expected_meal_cap_kobo bigint DEFAULT NULL) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
 DECLARE
  v_wallet_debit bigint:=0; v_wallet_description text; v_cap bigint; v_copay bigint:=0; v_covered bigint:=0; v_wallet_charge bigint; v_required text; v_customer uuid:=auth.uid(); v_outlet uuid; v_total bigint:=0; v_food bigint; v_fee bigint:=0; v_order_id uuid; v_ref text; item jsonb; mi record; v_ent record; v_balance bigint; v_avail bigint; v_locked bigint; v_loan_id uuid; v_charge_pct int; v_charge bigint; v_limit bigint; v_reg timestamptz; v_verified text; v_tokens bigint; v_qty int;

@@ -124,13 +124,8 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
-        {/* Apply the saved theme before first paint to avoid a light/dark flash */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{var t=localStorage.getItem('cd-theme');if(t==='dark'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');}catch(e){}",
-          }}
-        />
+        {/* Apply the saved theme before first paint without an inline script. */}
+        <script src="/theme-init.js" />
       </head>
       <body>
         {children}

@@ -16,6 +16,11 @@ dist-ssr
 .nitro
 *.local
 
+# Never commit runtime credentials. Keep the checked-in template only.
+.env
+.env.*
+!.env.example
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars

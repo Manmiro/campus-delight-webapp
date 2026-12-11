@@ -181,7 +181,12 @@ export function AppShell({
   const [open, setOpen] = useState(false);
 
   const renderNav = (instanceId: string) => (
-    <SidebarNavigation sections={navSections} nav={nav} instanceId={instanceId} onNavigate={() => setOpen(false)} />
+    <SidebarNavigation
+      {...(navSections ? { sections: navSections } : {})}
+      {...(nav ? { nav } : {})}
+      instanceId={instanceId}
+      onNavigate={() => setOpen(false)}
+    />
   );
 
   const doSignOut = () => void signOut(queryClient, () => navigate({ to: "/", replace: true }));

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { supabaseAdmin as db } from "@/integrations/supabase/client.server";
 import { orderAlertHtml, parseStartCommand, telegramLinkUrls } from "@/lib/telegram-rules";
 
@@ -52,7 +52,10 @@ async function telegramApi<T>(method: string, body: Record<string, unknown>): Pr
 
 export function verifyTelegramWebhookSecret(value: string | null) {
   const configured = process.env["TELEGRAM_WEBHOOK_SECRET"]?.trim();
-  return Boolean(configured && value && value === configured);
+  if (!configured || !value) return false;
+  const provided = Buffer.from(value);
+  const expected = Buffer.from(configured);
+  return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
 
 export async function createTelegramConnectionLink(

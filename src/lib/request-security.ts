@@ -53,9 +53,10 @@ export function withSecurityHeaders(response: Response, request: Request): Respo
     "Content-Security-Policy",
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      "script-src 'self'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https:",
+      "script-src-attr 'none'",
+      "img-src 'self' data: blob: https://*.supabase.co https://campusdelight.net https://www.campusdelight.net",
       "font-src 'self' data:",
       `connect-src ${connectionSources.join(" ")}`,
       "object-src 'none'",

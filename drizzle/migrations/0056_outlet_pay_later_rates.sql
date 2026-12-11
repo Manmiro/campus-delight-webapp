@@ -77,7 +77,13 @@ GRANT EXECUTE ON FUNCTION public.admin_update_outlet_details(uuid,jsonb) TO auth
 DO $$
 DECLARE v_definition text; v_updated text;
 BEGIN
- SELECT pg_get_functiondef('public.place_order_with_fulfillment(jsonb,text,text,text,bigint,uuid,integer,bigint)'::regprocedure) INTO v_definition;
+ IF to_regprocedure('public.place_order_with_fulfillment(jsonb,text,text,text,bigint,uuid,integer,bigint)') IS NOT NULL THEN
+  SELECT pg_get_functiondef('public.place_order_with_fulfillment(jsonb,text,text,text,bigint,uuid,integer,bigint)'::regprocedure) INTO v_definition;
+ ELSIF to_regprocedure('public.place_order_with_fulfillment(jsonb,text,text,text,bigint,uuid,integer)') IS NOT NULL THEN
+  SELECT pg_get_functiondef('public.place_order_with_fulfillment(jsonb,text,text,text,bigint,uuid,integer)'::regprocedure) INTO v_definition;
+ ELSE
+  RAISE EXCEPTION 'Checkout function is missing';
+ END IF;
  v_updated:=replace(v_definition,'v_charge_pct:=CASE p_loan_term_days WHEN 7 THEN 15 WHEN 14 THEN 25 ELSE 50 END;',
  'SELECT CASE p_loan_term_days WHEN 7 THEN loan_rate_7d_pct WHEN 14 THEN loan_rate_14d_pct ELSE loan_rate_30d_pct END INTO v_charge_pct FROM public.outlets WHERE id=v_outlet FOR SHARE;');
  IF v_updated=v_definition THEN RAISE EXCEPTION 'Checkout rate lookup was not updated'; END IF;

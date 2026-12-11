@@ -3,16 +3,16 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
-import { isDisposableEmailAddress, normalizeEmailAddress } from "@/lib/auth-rules";
+import { isDisposableEmailAddress, MIN_PASSWORD_LENGTH, normalizeEmailAddress } from "@/lib/auth-rules";
 import { mealCapSchema } from "@/lib/meal-cap-rules";
 import { loanRateSchema } from "@/lib/loan-rate-rules";
 
 async function assertCentralAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
-  const { data: isAdmin } = await context.supabase.rpc("has_role", {
+  const { data: isAdmin, error } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "central_admin",
   });
-  if (!isAdmin) throw new Error("Forbidden: central administrators only");
+  if (error || !isAdmin) throw new Error("Forbidden: central administrators only");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
 }
@@ -141,6 +141,12 @@ export const adminSetOutletPriceEditLock = createServerFn({ method: "POST" })
   });
 
 type ManagerAccountInput = { email: string; fullName: string; password: string };
+const managerAccountSchema = z.object({
+  outletId: z.string().uuid(),
+  email: z.string().trim().email().max(254).transform(normalizeEmailAddress),
+  fullName: z.string().trim().min(1).max(100),
+  password: z.string().min(MIN_PASSWORD_LENGTH).max(128),
+});
 
 // Preserve the existing server action while sharing the audited cap update.
 export const adminSetOutletMealCap = createServerFn({ method: "POST" })
@@ -160,6 +166,7 @@ export const adminRestoreLoanAccess = createServerFn({ method: "POST" })
   .inputValidator((input: { loanId: string; orderingRestored: boolean; transfersRestored: boolean; reason: string }) =>
     z.object({ loanId: z.string().uuid(), orderingRestored: z.boolean(), transfersRestored: z.boolean(), reason: z.string().trim().min(1).max(500) }).parse(input))
   .handler(async ({ data, context }) => {
+    await assertCentralAdmin(context);
     const { data: result, error } = await context.supabase.rpc("admin_set_loan_restriction_exception", {
       p_loan_id: data.loanId, p_ordering_restored: data.orderingRestored, p_transfers_restored: data.transfersRestored, p_reason: data.reason,
     });
@@ -194,7 +201,15 @@ async function ensureManagerAccount(db: SupabaseClient<Database>, data: ManagerA
 export const adminCreateOutlet = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { name: string; code: string; location?: string; address?: string; contactPhone?: string; contactEmail?: string }) => input,
+    (input: { name: string; code: string; location?: string; address?: string; contactPhone?: string; contactEmail?: string }) =>
+      z.object({
+        name: z.string().trim().min(1).max(200),
+        code: z.string().trim().min(1).max(50),
+        location: z.string().trim().max(200).optional(),
+        address: z.string().trim().max(500).optional(),
+        contactPhone: z.string().trim().max(50).optional(),
+        contactEmail: z.string().trim().email().max(254).optional().or(z.literal("")),
+      }).parse(input),
   )
   .handler(async ({ data, context }) => {
     const db = await assertCentralAdmin(context);
@@ -305,7 +320,7 @@ export const adminCreateCustomer = createServerFn({ method: "POST" })
       fullName: z.string().trim().min(1).max(100),
       email: z.string().trim().email().max(254).transform(normalizeEmailAddress).refine((email) => !isDisposableEmailAddress(email), "Temporary email addresses are not accepted. Use a permanent email address."),
       phone: z.string().trim().max(50).optional().or(z.literal("")),
-      password: z.string().min(6).max(128),
+      password: z.string().min(MIN_PASSWORD_LENGTH).max(128),
       outletId: z.string().uuid(),
     }).parse(input),
   )
@@ -372,7 +387,7 @@ export const adminDeleteCustomer = createServerFn({ method: "POST" })
 /** Creates (or reuses) an outlet manager account with the outlet_staff assignment. */
 export const adminSetOutletManager = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { outletId: string; email: string; fullName: string; password: string }) => input)
+  .inputValidator((input: { outletId: string; email: string; fullName: string; password: string }) => managerAccountSchema.parse(input))
   .handler(async ({ data, context }) => {
     const db = await assertCentralAdmin(context);
     const userId = await ensureManagerAccount(db, data);
@@ -388,7 +403,7 @@ export const adminSetOutletManager = createServerFn({ method: "POST" })
 export const adminReplaceOutletManager = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { outletId: string; email: string; fullName: string; password: string; reason: string }) =>
-    z.object({ outletId: z.string().uuid(), email: z.string().trim().email(), fullName: z.string().trim().min(1).max(100), password: z.string().min(6), reason: z.string().trim().min(1).max(500) }).parse(input),
+    z.object({ ...managerAccountSchema.shape, reason: z.string().trim().min(1).max(500) }).parse(input),
   )
   .handler(async ({ data, context }) => {
     const db = await assertCentralAdmin(context);
@@ -409,6 +424,7 @@ export const adminManagerLifecycle = createServerFn({ method: "POST" })
     z.object({ outletId: z.string().uuid(), action: z.enum(["remove", "suspend", "restore"]), reason: z.string().trim().min(1).max(500) }).parse(input),
   )
   .handler(async ({ data, context }) => {
+    await assertCentralAdmin(context);
     const { error, data: result } = data.action === "remove"
       ? await context.supabase.rpc("admin_remove_outlet_manager", { p_outlet_id: data.outletId, p_reason: data.reason })
       : await context.supabase.rpc("admin_set_outlet_manager_suspension", { p_outlet_id: data.outletId, p_suspended: data.action === "suspend", p_reason: data.reason });
@@ -419,19 +435,24 @@ export const adminManagerLifecycle = createServerFn({ method: "POST" })
 /** Approves or rejects an outlet-transfer application (central HQ only). */
 export const adminDecideTransfer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { applicationId: string; approve: boolean; note?: string }) => input)
+  .inputValidator((input: { applicationId: string; approve: boolean; note?: string }) =>
+    z.object({ applicationId: z.string().uuid(), approve: z.boolean(), note: z.string().trim().max(500).optional() }).parse(input))
   .handler(async ({ data, context }) => {
-    const db = await assertCentralAdmin(context);
-    const status = data.approve ? "approved" : "rejected";
-    const { data: app, error } = await db
-      .from("outlet_transfer_applications")
-      .update({ status, reviewed_by: context.userId, decided_at: new Date().toISOString() })
-      .eq("id", data.applicationId)
-      .in("status", ["submitted", "under_review"])
-      .select()
-      .single();
-    if (error || !app) throw new Error(error?.message ?? "Application not found or already decided");
-
+    await assertCentralAdmin(context);
+    const rpc = context.supabase.rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{
+      data: { application_id?: string } | null;
+      error: { message: string } | null;
+    }>;
+    const { data: result, error } = await rpc("admin_decide_outlet_transfer", {
+      p_application_id: data.applicationId,
+      p_approve: data.approve,
+      p_note: data.note ?? null,
+    });
+    if (error) throw new Error(error.message);
+    const { emailOutletDecision, tryTransactionEmail } = await import('./transaction-emails.server');
+    await tryTransactionEmail(() => emailOutletDecision(result?.application_id ?? data.applicationId));
+    return { ok: true, applicationId: result?.application_id ?? data.applicationId };
+    /*
     if (data.approve) {
       await db.from("profiles").update({ outlet_id: app.to_outlet_id }).eq("id", app.customer_id);
       await db
@@ -459,14 +480,28 @@ export const adminDecideTransfer = createServerFn({ method: "POST" })
       entity_id: app.id,
       details: { approved: data.approve },
     });
-    const { emailOutletDecision, tryTransactionEmail } = await import('./transaction-emails.server');
-    await tryTransactionEmail(() => emailOutletDecision(app.id));
     return { ok: true };
+    */
   });
+
+const systemConfigKeySchema = z.enum([
+  "welcome_tokens",
+  "token_value",
+  "token_transfer",
+  "referral",
+  "outlet_transfer_fee",
+  "food_credit",
+  "otp",
+]);
 
 export const adminUpdateConfig = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { key: string; value: unknown }) => ({ ...input, value: JSON.parse(JSON.stringify(input.value)) as Json }))
+  .inputValidator((input: { key: string; value: unknown }) => {
+    const parsed = z.object({ key: systemConfigKeySchema, value: z.unknown() }).parse(input);
+    const serialized = JSON.stringify(parsed.value);
+    if (!serialized || serialized.length > 16_384) throw new Error("Configuration value is too large");
+    return { key: parsed.key, value: JSON.parse(serialized) as Json };
+  })
   .handler(async ({ data, context }) => {
     const db = await assertCentralAdmin(context);
     const { error } = await db
@@ -496,6 +531,7 @@ export const adminAdjustBalances = createServerFn({ method: "POST" })
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
+    await assertCentralAdmin(context);
     const { data: result, error } = await context.supabase.rpc("admin_adjust_balances", {
       p_customer: data.customerId,
       p_cash_delta_kobo: data.cashDeltaKobo,
@@ -517,6 +553,7 @@ export const adminSetAccountStatus = createServerFn({ method: "POST" })
     }).parse(input),
   )
   .handler(async ({ data, context }) => {
+    await assertCentralAdmin(context);
     const { data: result, error } = await context.supabase.rpc("admin_set_account_status", {
       p_customer: data.customerId,
       p_is_active: data.isActive,
