@@ -2,19 +2,20 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
-import { checkRequestSize, withSecurityHeaders } from "./lib/request-security";
+import { checkRequestSize, createCspNonce, withSecurityHeaders } from "./lib/request-security";
 import { isTrustedAppOrigin, isTrustedFetchSite } from "./lib/csrf-rules";
 
 const securityMiddleware = createMiddleware().server(async ({ request, next }) => {
+  const cspNonce = createCspNonce();
   const path = new URL(request.url).pathname;
   const maxBytes =
     path === "/api/auth/send-email"
       ? 256 * 1024
       : undefined;
   const rejected = await checkRequestSize(request, maxBytes);
-  if (rejected) return withSecurityHeaders(rejected, request);
-  const result = await next();
-  return { ...result, response: withSecurityHeaders(result.response, request) };
+  if (rejected) return withSecurityHeaders(rejected, request, cspNonce);
+  const result = await next({ context: { cspNonce } });
+  return { ...result, response: withSecurityHeaders(result.response, request, cspNonce) };
 });
 
 const errorMiddleware = createMiddleware().server(async ({ next, request, handlerType }) => {

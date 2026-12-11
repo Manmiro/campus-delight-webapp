@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkRequestSize,
+  createCspNonce,
   MAX_SERVER_REQUEST_BYTES,
   withSecurityHeaders,
 } from "@/lib/request-security";
@@ -9,6 +10,20 @@ import {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("request size and browser protections", () => {
+  it("authorizes Start hydration with a per-response nonce without enabling inline scripts globally", () => {
+    const nonce = createCspNonce();
+    const response = withSecurityHeaders(
+      new Response("ok"),
+      new Request("https://campusdelight.net/"),
+      nonce,
+    );
+    const policy = response.headers.get("Content-Security-Policy")!;
+    const scriptPolicy = policy.split("; ").find((value) => value.startsWith("script-src "))!;
+    expect(scriptPolicy).toContain(`'self' 'nonce-${nonce}'`);
+    expect(scriptPolicy).not.toContain("'unsafe-inline'");
+    expect(nonce).toMatch(/^[a-f0-9]{32}$/);
+  });
+
   it("allows sign-in and realtime connections to the configured Supabase backend", () => {
     const origin = "https://kckxfhhehcxfcrsxaofb.supabase.co";
     vi.stubEnv("VITE_SUPABASE_URL", `${origin}/`);

@@ -1,5 +1,10 @@
 export const MAX_SERVER_REQUEST_BYTES = 64 * 1024;
 
+/** A per-response nonce authorizes TanStack Start's inline hydration scripts. */
+export function createCspNonce() {
+  return crypto.randomUUID().replaceAll("-", "");
+}
+
 /** Bound the raw body before JSON/Seroval/schema validation allocates objects. */
 export async function checkRequestSize(
   request: Request,
@@ -27,7 +32,11 @@ export async function checkRequestSize(
   }
 }
 
-export function withSecurityHeaders(response: Response, request: Request): Response {
+export function withSecurityHeaders(
+  response: Response,
+  request: Request,
+  cspNonce?: string,
+): Response {
   const headers = new Headers(response.headers);
   const connectionSources = [
     "'self'",
@@ -53,7 +62,7 @@ export function withSecurityHeaders(response: Response, request: Request): Respo
     "Content-Security-Policy",
     [
       "default-src 'self'",
-      "script-src 'self'",
+      `script-src 'self'${cspNonce ? ` 'nonce-${cspNonce}'` : ""}`,
       "style-src 'self' 'unsafe-inline'",
       "script-src-attr 'none'",
       "img-src 'self' data: blob: https://*.supabase.co https://campusdelight.net https://www.campusdelight.net",
