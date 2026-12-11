@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_authenticated/admin/messages")({
   head: () => ({
     meta: [
       { title: "Messages — Campus Delight HQ" },
-      { name: "description", content: "Message every Campus Delight outlet from headquarters." },
+      { name: "description", content: "Message all or individual Campus Delight outlets from headquarters." },
     ],
   }),
 });

@@ -36,6 +36,7 @@ import {
 import { formatDateTime } from "@/lib/format";
 import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 import { formatFoodieError, showFoodieError } from "@/lib/foodie-errors";
+import { adminListOutlets } from "@/lib/admin.functions";
 
 type DashboardMessage = Tables<"dashboard_messages">;
 type Outlet = Pick<Tables<"outlets">, "id" | "name" | "code" | "status">;
@@ -53,7 +54,7 @@ export function DashboardMessages({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [recipient, setRecipient] = useState("all");
+  const [recipient, setRecipient] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
 
   const userQuery = useQuery({
@@ -97,15 +98,13 @@ export function DashboardMessages({
   const outletsQuery = useQuery({
     queryKey: ["dashboard-messages", "outlets"],
     enabled: mode === "hq",
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("outlets")
-        .select("id, name, code, status")
-        .order("name");
-      if (error) throw new Error(error.message);
-      return (data ?? []) as Outlet[];
-    },
+    queryFn: async () => (await adminListOutlets()) as Outlet[],
   });
+
+  const activeOutlets = useMemo(
+    () => (outletsQuery.data ?? []).filter((outlet) => outlet.status === "active"),
+    [outletsQuery.data],
+  );
 
   const outletsById = useMemo(
     () => new Map((outletsQuery.data ?? []).map((outlet) => [outlet.id, outlet])),
@@ -144,6 +143,15 @@ export function DashboardMessages({
       const trimmedBody = body.trim();
       if (!trimmedSubject) throw new Error("Add a subject before sending.");
       if (!trimmedBody) throw new Error("Write a message before sending.");
+      if (mode === "hq" && !recipient)
+        throw new Error("Choose an outlet or all active outlets before sending.");
+      if (
+        mode === "hq" &&
+        recipient !== "all" &&
+        !activeOutlets.some((outlet) => outlet.id === recipient)
+      ) {
+        throw new Error("Choose an active outlet before sending.");
+      }
       const attachmentError = validateMessageAttachment(attachment);
       if (attachmentError) throw new Error(attachmentError);
 
@@ -187,7 +195,7 @@ export function DashboardMessages({
       setSubject("");
       setBody("");
       setAttachment(null);
-      setRecipient("all");
+      setRecipient("");
       if (fileInputRef.current) fileInputRef.current.value = "";
       void queryClient.invalidateQueries({ queryKey: messageQueryKey });
       toast.success("Message sent");
@@ -370,7 +378,11 @@ export function DashboardMessages({
                 <div className="space-y-2">
                   <Label htmlFor="message-recipient">Send to</Label>
                   <Select value={recipient} onValueChange={setRecipient}>
-                    <SelectTrigger id="message-recipient" className="rounded-xl">
+                    <SelectTrigger
+                      id="message-recipient"
+                      className="rounded-xl"
+                      disabled={outletsQuery.isLoading || outletsQuery.isError}
+                    >
                       <SelectValue placeholder="Choose a recipient" />
                     </SelectTrigger>
                     <SelectContent>
@@ -379,15 +391,21 @@ export function DashboardMessages({
                           <Users className="h-4 w-4" /> All active outlets
                         </span>
                       </SelectItem>
-                      {(outletsQuery.data ?? [])
-                        .filter((outlet) => outlet.status === "active")
-                        .map((outlet) => (
-                          <SelectItem key={outlet.id} value={outlet.id}>
-                            {outlet.name} · {outlet.code}
-                          </SelectItem>
-                        ))}
+                      {activeOutlets.map((outlet) => (
+                        <SelectItem key={outlet.id} value={outlet.id}>
+                          {outlet.name} · {outlet.code}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
+                  {outletsQuery.isLoading && (
+                    <p className="text-xs text-muted-foreground">Loading active outlets…</p>
+                  )}
+                  {outletsQuery.isError && (
+                    <p className="text-xs text-destructive">
+                      Could not load outlets. Refresh and try again.
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="flex items-center gap-2 rounded-2xl bg-secondary/60 px-3 py-2.5 text-sm text-secondary-foreground">
